@@ -1,0 +1,27 @@
+{
+  "name": "later",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Watches university notice pages and reminds students before deadlines.",
+  "workspaces": [
+    "server",
+    "web"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,worker,web -c blue,magenta,green \"npm run dev:server\" \"npm run dev:worker\" \"npm run dev:web\"",
+    "dev:server": "npm run dev --workspace server",
+    "dev:worker": "npm run worker --workspace server",
+    "dev:web": "npm run dev --workspace web",
+    "build": "npm run build --workspace web",
+    "start": "npm run start --workspace server",
+    "migrate": "npm run migrate --workspace server",
+    "typecheck": "npm run typecheck --workspace server && npm run typecheck --workspace web",
+    "test": "npm run test --workspace server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
