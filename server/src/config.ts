@@ -32,3 +32,14 @@ export interface AppConfig {
   smtp: SmtpConfig | null;
   runWorker: boolean;
 }
+
+function toInt(value: string | undefined, fallback: number): number {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : fallback;
+}
+
+function toBool(value: string | undefined, fallback = false): boolean {
+  if (value === undefined || value === '') return fallback;
+  return ['1', 'true', 'yes', 'on'].includes(value.toLowerCase());
+}
+
