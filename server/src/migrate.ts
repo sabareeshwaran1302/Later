@@ -41,3 +41,21 @@ export async function runMigrations(pool: Pool): Promise<string[]> {
 
   return ran;
 }
+
+async function main() {
+  const config = loadConfig();
+  const pool = createPool(config.databaseUrl);
+  try {
+    const ran = await runMigrations(pool);
+    console.log(ran.length ? `Applied ${ran.length} migration(s): ${ran.join(', ')}` : 'Database is up to date.');
+  } finally {
+    await pool.end();
+  }
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((error) => {
+    console.error(error.message);
+    process.exit(1);
+  });
+}
