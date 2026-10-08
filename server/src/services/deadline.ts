@@ -51,3 +51,43 @@ function monthNumber(token: string): number {
 function expandYear(value: number): number {
   return value < 100 ? 2000 + value : value;
 }
+
+function collectMatches(text: string): RawMatch[] {
+  const matches: RawMatch[] = [];
+
+  for (const pattern of DATE_PATTERNS) {
+    pattern.lastIndex = 0;
+    let match: RegExpExecArray | null;
+    while ((match = pattern.exec(text)) !== null) {
+      let iso: string | null = null;
+
+      if (pattern === DATE_PATTERNS[0]) {
+        iso = buildIso(Number(match[1]), Number(match[2]), Number(match[3]));
+      } else if (pattern === DATE_PATTERNS[1]) {
+        iso = buildIso(Number(match[3]), monthNumber(match[2]), Number(match[1]));
+      } else if (pattern === DATE_PATTERNS[2]) {
+        iso = buildIso(Number(match[3]), monthNumber(match[1]), Number(match[2]));
+      } else {
+        const first = Number(match[1]);
+        const second = Number(match[2]);
+        const year = expandYear(Number(match[3]));
+        // Indian notice boards usually write DD/MM/YYYY. Swap only when the
+        // second number cannot be a month.
+        let day = first;
+        let month = second;
+        if (second > 12 && first <= 12) {
+          day = second;
+          month = first;
+        }
+        iso = buildIso(year, month, day);
+      }
+
+      if (iso) {
+        matches.push({ index: match.index, length: match[0].length, iso });
+      }
+    }
+  }
+
+  return matches.sort((a, b) => a.index - b.index);
+}
+
