@@ -31,3 +31,23 @@ interface RawMatch {
   length: number;
   iso: string;
 }
+
+function pad(value: number): string {
+  return String(value).padStart(2, '0');
+}
+
+function buildIso(year: number, month: number, day: number): string | null {
+  if (year < 2000 || year > 2100) return null;
+  if (month < 1 || month > 12 || day < 1) return null;
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  if (day > daysInMonth) return null;
+  return `${year}-${pad(month)}-${pad(day)}`;
+}
+
+function monthNumber(token: string): number {
+  return MONTHS[token.slice(0, 3).toLowerCase()] ?? 0;
+}
+
+function expandYear(value: number): number {
+  return value < 100 ? 2000 + value : value;
+}
