@@ -91,3 +91,24 @@ function collectMatches(text: string): RawMatch[] {
   return matches.sort((a, b) => a.index - b.index);
 }
 
+/**
+ * Finds a date that sits near deadline wording. Returns YYYY-MM-DD.
+ * The result is only a suggestion. The user confirms it in the app.
+ */
+export function detectDeadline(...texts: Array<string | null | undefined>): string | null {
+  for (const raw of texts) {
+    if (!raw) continue;
+    const text = raw.replace(/\s+/g, ' ').trim();
+    if (!text) continue;
+
+    for (const match of collectMatches(text)) {
+      const from = Math.max(0, match.index - 70);
+      const to = Math.min(text.length, match.index + match.length + 70);
+      const window = text.slice(from, to);
+      if (KEYWORD_PATTERN.test(window)) {
+        return match.iso;
+      }
+    }
+  }
+  return null;
+}
