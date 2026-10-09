@@ -32,3 +32,43 @@ export interface PreviewResult {
   title: string;
   candidates: SectionCandidate[];
 }
+
+export function cleanText(value: string | undefined | null): string {
+  return (value || '').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Resolves a link, removes tracking parameters and sorts the rest so that
+ * the same notice always produces the same URL.
+ */
+export function normalizeNoticeLink(raw: string | undefined, baseUrl: string): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.startsWith('#') || /^(javascript|mailto|tel|data):/i.test(trimmed)) {
+    return null;
+  }
+
+  let url: URL;
+  try {
+    url = new URL(trimmed, baseUrl);
+  } catch {
+    return null;
+  }
+
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+
+  url.hash = '';
+  const kept: Array<[string, string]> = [];
+  for (const [key, value] of url.searchParams.entries()) {
+    const lower = key.toLowerCase();
+    if (lower.startsWith('utm_') || TRACKING_PARAMS.has(lower)) continue;
+    kept.push([key, value]);
+  }
+  kept.sort(([a], [b]) => a.localeCompare(b));
+
+  url.search = '';
+  for (const [key, value] of kept) {
+    url.searchParams.append(key, value);
+  }
+
+  return url.toString();
