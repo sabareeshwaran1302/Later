@@ -18,4 +18,8 @@ describe('detectDeadline', () => {
   it('handles two digit years', () => {
     expect(detectDeadline('Last date 15/01/27')).toBe('2027-01-15');
   });
+
+  it('ignores a date without deadline wording', () => {
+    expect(detectDeadline('Results announced on 15 Jan 2027')).toBeNull();
+  });
 });
