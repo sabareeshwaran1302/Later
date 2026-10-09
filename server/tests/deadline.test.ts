@@ -14,4 +14,8 @@ describe('detectDeadline', () => {
     expect(detectDeadline('Deadline: 2027-02-28')).toBe('2027-02-28');
     expect(detectDeadline('Last date: 15th March, 2027')).toBe('2027-03-15');
   });
+
+  it('handles two digit years', () => {
+    expect(detectDeadline('Last date 15/01/27')).toBe('2027-01-15');
+  });
 });
