@@ -22,4 +22,9 @@ describe('detectDeadline', () => {
   it('ignores a date without deadline wording', () => {
     expect(detectDeadline('Results announced on 15 Jan 2027')).toBeNull();
   });
+
+  it('rejects impossible dates', () => {
+    expect(detectDeadline('Last date: 31/02/2027')).toBeNull();
+    expect(detectDeadline('Deadline 2027-13-40')).toBeNull();
+  });
 });
