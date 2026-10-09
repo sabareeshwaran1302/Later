@@ -27,4 +27,8 @@ describe('detectDeadline', () => {
     expect(detectDeadline('Last date: 31/02/2027')).toBeNull();
     expect(detectDeadline('Deadline 2027-13-40')).toBeNull();
   });
+
+  it('checks the next text when the first has no match', () => {
+    expect(detectDeadline('Second year CSE', 'Last day to apply: 10/02/2027')).toBe('2027-02-10');
+  });
 });
