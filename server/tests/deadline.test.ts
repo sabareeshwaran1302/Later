@@ -7,4 +7,11 @@ describe('detectDeadline', () => {
     expect(detectDeadline('Last date for registration: 05-01-2027')).toBe('2027-01-05');
     expect(detectDeadline('Closing date 5.2.2027')).toBe('2027-02-05');
   });
+
+  it('reads month names and ISO dates', () => {
+    expect(detectDeadline('Apply by 20 Jan 2027')).toBe('2027-01-20');
+    expect(detectDeadline('Applications close on January 5, 2027')).toBe('2027-01-05');
+    expect(detectDeadline('Deadline: 2027-02-28')).toBe('2027-02-28');
+    expect(detectDeadline('Last date: 15th March, 2027')).toBe('2027-03-15');
+  });
 });
