@@ -72,3 +72,13 @@ export function normalizeNoticeLink(raw: string | undefined, baseUrl: string): s
   }
 
   return url.toString();
+}
+
+export function fingerprintNotice(title: string, link: string): string {
+  return createHash('sha256').update(`${title}\n${link}`).digest('hex');
+}
+
+export function getPageTitle(html: string): string {
+  const $ = cheerio.load(html);
+  return cleanText($('title').first().text());
+}
