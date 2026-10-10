@@ -118,3 +118,46 @@ export function extractNotices(html: string, selector: string, pageUrl: string):
 
   return notices;
 }
+
+function escapeAttr(value: string): string {
+  return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+}
+
+function cssPath(node: any): string {
+  const parts: string[] = [];
+  let current: any = node;
+
+  while (current && current.type === 'tag') {
+    const tag = current.tagName.toLowerCase();
+    if (tag === 'html') break;
+    const id = current.attribs?.id;
+    if (id) {
+      parts.unshift(`[id="${escapeAttr(id)}"]`);
+      break;
+    }
+    const parent = current.parent as any;
+    if (!parent || !parent.children) {
+      parts.unshift(tag);
+      break;
+    }
+    const siblings = parent.children.filter(
+      (child: any) => child.type === 'tag' && child.tagName === current.tagName,
+    );
+    const index = siblings.indexOf(current) + 1;
+    parts.unshift(`${tag}:nth-of-type(${index})`);
+    if (tag === 'body') break;
+    current = parent;
+  }
+
+  return parts.join(' > ');
+}
+
+function candidateHint(node: any): number {
+  const tag = node.tagName.toLowerCase();
+  let score = 0;
+  if (tag === 'ul' || tag === 'ol') score += 6;
+  if (tag === 'table' || tag === 'tbody') score += 4;
+  const label = `${node.attribs?.id || ''} ${node.attribs?.class || ''}`;
+  if (/notice|update|news|event|job|result|list|announce|opportun|circular|tender/i.test(label)) score += 5;
+  return score;
+}
