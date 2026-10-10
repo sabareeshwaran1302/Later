@@ -58,3 +58,49 @@ export function createFakeMailer(): FakeMailer {
   };
   return mailer;
 }
+
+export async function createUser(
+  pool: Pool,
+  email: string,
+  name = 'Test Student',
+): Promise<{ id: number; email: string; name: string }> {
+  const result = await pool.query<{ id: number; email: string; name: string }>(
+    "INSERT INTO users (name, email, password_hash) VALUES ($1, $2, 'not-used-in-tests') RETURNING id, email, name",
+    [name, email],
+  );
+  return result.rows[0];
+}
+
+export interface NoticeInput {
+  title: string;
+  href: string;
+  extra?: string;
+}
+
+export function noticeHtml(
+  notices: NoticeInput[],
+  options: { counter?: number; title?: string; extraOutside?: string } = {},
+): string {
+  const items = notices
+    .map(
+      (notice) =>
+        `<li><a href="${notice.href}">${notice.title}</a>${
+          notice.extra ? `<small>${notice.extra}</small>` : ''
+        }</li>`,
+    )
+    .join('\n');
+
+  return `<!doctype html>
+<html>
+  <head><title>${options.title || 'Test College Notices'}</title></head>
+  <body>
+    <header><span id="counter">Visitors: ${options.counter ?? 100}</span></header>
+    <main>
+      <h1>Notices</h1>
+      <ul id="notices">${items}</ul>
+      <div id="links"><a href="/about">About the college</a></div>
+    </main>
+    ${options.extraOutside || ''}
+  </body>
+</html>`;
+}
