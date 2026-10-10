@@ -161,3 +161,79 @@ function candidateHint(node: any): number {
   if (/notice|update|news|event|job|result|list|announce|opportun|circular|tender/i.test(label)) score += 5;
   return score;
 }
+
+/**
+ * Looks for groups of links that can be watched as a list of notices.
+ * Candidate selectors are checked to match exactly one element.
+ */
+export function findCandidateSections(html: string, pageUrl: string): PreviewResult {
+  const $ = cheerio.load(html);
+  const title = cleanText($('title').first().text());
+  const candidates: Array<SectionCandidate & { signature: string; score: number }> = [];
+  const seenSelectors = new Set<string>();
+
+  $('ul, ol, table, tbody, div, section, main').each((_, element) => {
+    const node = element as any;
+    const tag = node.tagName.toLowerCase();
+    const links = $(element).find('a[href]');
+    if (links.length === 0) return;
+
+    if (tag === 'div' || tag === 'section' || tag === 'main') {
+      if (links.length < 2) return;
+      const withLinks = $(element)
+        .children()
+        .toArray()
+        .filter((child) => $(child).find('a[href]').length > 0).length;
+      if (withLinks < 2) return;
+    }
+    if (links.length > 200) return;
+
+    const samples: string[] = [];
+    const normalizedLinks: string[] = [];
+
+    links.each((__, linkEl) => {
+      const anchor = $(linkEl);
+      const text = cleanText(anchor.text()) || cleanText(anchor.attr('title'));
+      const link = normalizeNoticeLink(anchor.attr('href'), pageUrl);
+      if (link) normalizedLinks.push(link);
+      if (text && samples.length < 4 && !samples.includes(text)) samples.push(text);
+    });
+
+    if (normalizedLinks.length === 0 || samples.length === 0) return;
+
+    let selector = cssPath(node);
+    const id = node.attribs?.id;
+    if (id) {
+      const idSelector = `[id="${escapeAttr(id)}"]`;
+      if ($(idSelector).length === 1) selector = idSelector;
+    }
+    if (!selector || seenSelectors.has(selector)) return;
+    if ($(selector).length !== 1) return;
+
+    const signature = normalizedLinks.slice(0, 12).join('|');
+    const score = candidateHint(node) + Math.min(normalizedLinks.length, 12);
+    const existing = candidates.find((item) => item.signature === signature);
+    if (existing) {
+      if (score > existing.score) {
+        existing.selector = selector;
+        existing.count = normalizedLinks.length;
+        existing.samples = samples;
+        existing.score = score;
+        seenSelectors.add(selector);
+      }
+      return;
+    }
+
+    seenSelectors.add(selector);
+    candidates.push({ selector, count: normalizedLinks.length, samples, signature, score });
+  });
+
+  candidates.sort((a, b) => b.score - a.score || a.count - b.count);
+
+  return {
+    title,
+    candidates: candidates
+      .slice(0, 6)
+      .map(({ selector, count, samples }) => ({ selector, count, samples })),
+  };
+}
