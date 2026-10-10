@@ -82,3 +82,39 @@ export function getPageTitle(html: string): string {
   const $ = cheerio.load(html);
   return cleanText($('title').first().text());
 }
+
+/**
+ * Reads the links inside one chosen section. Each link is one notice.
+ */
+export function extractNotices(html: string, selector: string, pageUrl: string): NoticeDraft[] {
+  const $ = cheerio.load(html);
+  const sections = $(selector);
+  if (sections.length === 0) {
+    throw new Error('The selected section was not found on the page.');
+  }
+
+  const notices: NoticeDraft[] = [];
+  const seen = new Set<string>();
+
+  sections.find('a[href]').each((_, element) => {
+    if (notices.length >= 300) return;
+    const anchor = $(element);
+    const title =
+      cleanText(anchor.text()) || cleanText(anchor.attr('title')) || cleanText(anchor.attr('aria-label'));
+    if (title.length < 2) return;
+
+    const link = normalizeNoticeLink(anchor.attr('href'), pageUrl);
+    if (!link) return;
+
+    const container = anchor.closest('li, tr, article');
+    const around = (container.length ? container : anchor.parent()).text();
+    const deadlineHint = detectDeadline(title, cleanText(around));
+    const fingerprint = fingerprintNotice(title, link);
+
+    if (seen.has(fingerprint)) return;
+    seen.add(fingerprint);
+    notices.push({ title, link, fingerprint, deadlineHint });
+  });
+
+  return notices;
+}
