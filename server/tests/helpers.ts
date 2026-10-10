@@ -104,3 +104,60 @@ export function noticeHtml(
   </body>
 </html>`;
 }
+
+export const BASE_NOTICES: NoticeInput[] = [
+  {
+    title: 'National Scholarship 2026',
+    href: 'https://college.test/notices/scholarship?utm_source=mail',
+    extra: 'Last date: 15/01/2027',
+  },
+  {
+    title: 'Campus internship drive',
+    href: 'https://college.test/notices/internship',
+    extra: 'Apply by 20 Jan 2027',
+  },
+  {
+    title: 'Lab allocation for second year',
+    href: 'https://college.test/notices/lab',
+    extra: 'Last date: 05/01/2027',
+  },
+];
+
+export interface TestNoticeServer {
+  url: string;
+  setHtml: (html: string) => void;
+  close: () => Promise<void>;
+}
+
+export async function startNoticeServer(initialHtml: string): Promise<TestNoticeServer> {
+  let html = initialHtml;
+  const server = http.createServer((req, res) => {
+    if (req.url === '/robots.txt') {
+      res.writeHead(404, { 'Content-Type': 'text/plain' });
+      res.end('not found');
+      return;
+    }
+    if (req.url?.startsWith('/notices')) {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(html);
+      return;
+    }
+    res.writeHead(404, { 'Content-Type': 'text/plain' });
+    res.end('not found');
+  });
+
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
+  const address = server.address();
+  if (!address || typeof address === 'string') throw new Error('Test server did not start');
+  const url = `http://127.0.0.1:${address.port}/notices.html`;
+
+  return {
+    url,
+    setHtml(next: string) {
+      html = next;
+    },
+    close() {
+      return new Promise((resolve) => server.close(() => resolve()));
+    },
+  };
+}
