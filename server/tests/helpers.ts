@@ -26,3 +26,35 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     ...overrides,
   };
 }
+
+export async function setupDb(): Promise<Pool> {
+  const pool = new Pool({ connectionString: TEST_DATABASE_URL });
+  await runMigrations(pool);
+  return pool;
+}
+
+export async function resetDb(pool: Pool): Promise<void> {
+  await pool.query(
+    'TRUNCATE users, pages, watches, items, user_items, alerts, checks RESTART IDENTITY CASCADE',
+  );
+}
+
+export interface FakeMailer extends Mailer {
+  messages: MailMessage[];
+  failNext: number;
+}
+
+export function createFakeMailer(): FakeMailer {
+  const mailer: FakeMailer = {
+    messages: [],
+    failNext: 0,
+    async sendMail(message) {
+      if (mailer.failNext > 0) {
+        mailer.failNext -= 1;
+        throw new Error('SMTP unavailable');
+      }
+      mailer.messages.push(message);
+    },
+  };
+  return mailer;
+}
