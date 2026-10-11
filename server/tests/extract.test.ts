@@ -17,4 +17,10 @@ describe('normalizeNoticeLink', () => {
       normalizeNoticeLink('/notice?b=2&utm_source=mail&a=1&fbclid=xyz#top', PAGE_URL),
     ).toBe('https://college.test/notice?a=1&b=2');
   });
+
+  it('resolves relative links and keeps normal parameters', () => {
+    expect(normalizeNoticeLink('../pdfs/nsp.pdf?id=12', PAGE_URL)).toBe(
+      'https://college.test/pdfs/nsp.pdf?id=12',
+    );
+  });
 });
