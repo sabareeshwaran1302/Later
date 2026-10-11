@@ -75,4 +75,10 @@ describe('extractNotices', () => {
     ]);
     expect(extractNotices(html, '#notices', PAGE_URL)).toHaveLength(3);
   });
+
+  it('throws when the chosen section is not there', () => {
+    expect(() => extractNotices(noticeHtml(BASE_NOTICES), '#missing', PAGE_URL)).toThrow(
+      /not found/i,
+    );
+  });
 });
