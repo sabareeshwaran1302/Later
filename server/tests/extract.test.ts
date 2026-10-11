@@ -49,4 +49,16 @@ describe('extractNotices', () => {
     const second = extractNotices(noticeHtml(BASE_NOTICES, { counter: 9876 }), '#notices', PAGE_URL);
     expect(first.map((item) => item.fingerprint)).toEqual(second.map((item) => item.fingerprint));
   });
+
+  it('ignores the order of notices', () => {
+    const first = extractNotices(noticeHtml(BASE_NOTICES), '#notices', PAGE_URL);
+    const second = extractNotices(
+      noticeHtml([...BASE_NOTICES].reverse()),
+      '#notices',
+      PAGE_URL,
+    );
+    expect(new Set(first.map((item) => item.fingerprint))).toEqual(
+      new Set(second.map((item) => item.fingerprint)),
+    );
+  });
 });
