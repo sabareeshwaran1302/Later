@@ -67,4 +67,12 @@ describe('extractNotices', () => {
     expect(fingerprintNotice('New title', 'https://college.test/a')).not.toBe(original);
     expect(fingerprintNotice('Old title', 'https://college.test/b')).not.toBe(original);
   });
+
+  it('removes duplicate links', () => {
+    const html = noticeHtml([
+      ...BASE_NOTICES,
+      { title: 'National Scholarship 2026', href: 'https://college.test/notices/scholarship?utm_medium=web' },
+    ]);
+    expect(extractNotices(html, '#notices', PAGE_URL)).toHaveLength(3);
+  });
 });
