@@ -43,4 +43,10 @@ describe('extractNotices', () => {
     expect(notices[1].deadlineHint).toBe('2027-01-20');
     expect(notices[2].deadlineHint).toBe('2027-01-05');
   });
+
+  it('gives the same fingerprint when only a visitor counter changes', () => {
+    const first = extractNotices(noticeHtml(BASE_NOTICES, { counter: 10 }), '#notices', PAGE_URL);
+    const second = extractNotices(noticeHtml(BASE_NOTICES, { counter: 9876 }), '#notices', PAGE_URL);
+    expect(first.map((item) => item.fingerprint)).toEqual(second.map((item) => item.fingerprint));
+  });
 });
