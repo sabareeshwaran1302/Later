@@ -61,4 +61,10 @@ describe('extractNotices', () => {
       new Set(second.map((item) => item.fingerprint)),
     );
   });
+
+  it('treats an edited title or link as a new notice', () => {
+    const original = fingerprintNotice('Old title', 'https://college.test/a');
+    expect(fingerprintNotice('New title', 'https://college.test/a')).not.toBe(original);
+    expect(fingerprintNotice('Old title', 'https://college.test/b')).not.toBe(original);
+  });
 });
