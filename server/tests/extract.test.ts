@@ -23,4 +23,11 @@ describe('normalizeNoticeLink', () => {
       'https://college.test/pdfs/nsp.pdf?id=12',
     );
   });
+
+  it('skips links that are not web pages', () => {
+    expect(normalizeNoticeLink('javascript:alert(1)', PAGE_URL)).toBeNull();
+    expect(normalizeNoticeLink('mailto:office@college.test', PAGE_URL)).toBeNull();
+    expect(normalizeNoticeLink('#top', PAGE_URL)).toBeNull();
+    expect(normalizeNoticeLink('', PAGE_URL)).toBeNull();
+  });
 });
