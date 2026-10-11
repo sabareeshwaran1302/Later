@@ -31,3 +31,16 @@ describe('normalizeNoticeLink', () => {
     expect(normalizeNoticeLink('', PAGE_URL)).toBeNull();
   });
 });
+
+describe('extractNotices', () => {
+  it('reads one item per link and suggests a deadline', () => {
+    const html = noticeHtml(BASE_NOTICES);
+    const notices = extractNotices(html, '#notices', PAGE_URL);
+    expect(notices).toHaveLength(3);
+    expect(notices[0].title).toBe('National Scholarship 2026');
+    expect(notices[0].link).toBe('https://college.test/notices/scholarship');
+    expect(notices[0].deadlineHint).toBe('2027-01-15');
+    expect(notices[1].deadlineHint).toBe('2027-01-20');
+    expect(notices[2].deadlineHint).toBe('2027-01-05');
+  });
+});
