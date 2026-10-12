@@ -103,4 +103,10 @@ describe('findCandidateSections', () => {
     const preview = findCandidateSections('<html><body><p>Nothing here</p></body></html>', PAGE_URL);
     expect(preview.candidates).toHaveLength(0);
   });
+
+  it('reads the page title', () => {
+    expect(getPageTitle('<html><head><title>  Notices  &amp; Events </title></head></html>')).toBe(
+      'Notices & Events',
+    );
+  });
 });
