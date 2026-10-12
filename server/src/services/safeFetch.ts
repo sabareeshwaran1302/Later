@@ -230,3 +230,46 @@ async function fetchText(rawUrl: string, settings: FetchSettings, expectHtml: bo
     if (!response.ok) {
       throw new FetchError(`The page returned HTTP ${response.status}.`, response.status);
     }
+
+    const contentType = (response.headers.get('content-type') || '').toLowerCase();
+    if (expectHtml && contentType && !contentType.includes('text/html') && !contentType.includes('application/xhtml+xml')) {
+      await response.body?.cancel().catch(() => undefined);
+      throw new FetchError('That link is not an HTML page. PDF notices are not supported yet.');
+    }
+
+    const declaredLength = Number(response.headers.get('content-length') || 0);
+    if (declaredLength > settings.maxBytes) {
+      await response.body?.cancel().catch(() => undefined);
+      throw new FetchError('That page is too large to check.');
+    }
+
+    const reader = response.body?.getReader();
+    if (!reader) {
+      return { text: '', finalUrl: url.toString(), status: response.status, contentType };
+    }
+
+    const decoder = new TextDecoder('utf-8');
+    let text = '';
+    let total = 0;
+    try {
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        total += value.byteLength;
+        if (total > settings.maxBytes) {
+          await reader.cancel().catch(() => undefined);
+          throw new FetchError('That page is too large to check.');
+        }
+        text += decoder.decode(value, { stream: true });
+      }
+      text += decoder.decode();
+    } catch (error) {
+      if (error instanceof FetchError) throw error;
+      throw new FetchError('The page stopped sending data.');
+    }
+
+    return { text, finalUrl: url.toString(), status: response.status, contentType };
+  }
+
+  throw new FetchError('The page redirects too many times.');
+}
