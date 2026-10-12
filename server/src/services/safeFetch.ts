@@ -180,3 +180,53 @@ export function isAllowedByRobots(robotsTxt: string, userAgent: string, targetPa
   }
   return allowed;
 }
+
+interface TextResponse {
+  text: string;
+  finalUrl: string;
+  status: number;
+  contentType: string;
+}
+
+async function fetchText(rawUrl: string, settings: FetchSettings, expectHtml: boolean): Promise<TextResponse> {
+  const fetchImpl = settings.fetchImpl ?? fetch;
+  const lookup = settings.lookup ?? defaultLookup;
+  let current = rawUrl;
+
+  for (let hop = 0; hop <= 5; hop++) {
+    const url = await validateUrl(current, { allowPrivate: settings.allowPrivate, lookup });
+    let response: Response;
+    try {
+      response = await fetchImpl(url.toString(), {
+        redirect: 'manual',
+        signal: AbortSignal.timeout(settings.timeoutMs),
+        headers: {
+          'user-agent': settings.userAgent,
+          accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.5',
+          'accept-language': 'en',
+        },
+      });
+    } catch (error) {
+      const name = (error as Error).name;
+      if (name === 'TimeoutError' || name === 'AbortError') {
+        throw new FetchError('The page took too long to respond.');
+      }
+      throw new FetchError('Could not open that page. It may be down right now.');
+    }
+
+    if ([301, 302, 303, 307, 308].includes(response.status)) {
+      const location = response.headers.get('location');
+      await response.body?.cancel().catch(() => undefined);
+      if (!location) throw new FetchError('The page sent a broken redirect.');
+      if (hop === 5) throw new FetchError('The page redirects too many times.');
+      try {
+        current = new URL(location, url).toString();
+      } catch {
+        throw new FetchError('The page sent a broken redirect.');
+      }
+      continue;
+    }
+
+    if (!response.ok) {
+      throw new FetchError(`The page returned HTTP ${response.status}.`, response.status);
+    }
