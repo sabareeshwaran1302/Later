@@ -98,4 +98,9 @@ describe('findCandidateSections', () => {
       expect($(candidate.selector).length).toBe(1);
     }
   });
+
+  it('returns no candidates when the page has no links', () => {
+    const preview = findCandidateSections('<html><body><p>Nothing here</p></body></html>', PAGE_URL);
+    expect(preview.candidates).toHaveLength(0);
+  });
 });
