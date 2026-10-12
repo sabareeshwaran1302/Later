@@ -82,3 +82,20 @@ describe('extractNotices', () => {
     );
   });
 });
+
+describe('findCandidateSections', () => {
+  it('finds the notice list first with a selector that matches one element', () => {
+    const html = noticeHtml(BASE_NOTICES);
+    const preview = findCandidateSections(html, PAGE_URL);
+    expect(preview.title).toBe('Test College Notices');
+    expect(preview.candidates.length).toBeGreaterThan(0);
+    expect(preview.candidates[0].selector).toBe('[id="notices"]');
+    expect(preview.candidates[0].count).toBe(3);
+    expect(preview.candidates[0].samples[0]).toContain('National Scholarship');
+
+    const $ = cheerio.load(html);
+    for (const candidate of preview.candidates) {
+      expect($(candidate.selector).length).toBe(1);
+    }
+  });
+});
