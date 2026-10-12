@@ -108,3 +108,75 @@ export async function validateUrl(rawUrl: string, settings: Pick<FetchSettings, 
 
   return url;
 }
+
+function escapeRegex(value: string): string {
+  return value.replace(/[.+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function ruleMatches(rulePath: string, targetPath: string): boolean {
+  if (!rulePath) return false;
+  const anchored = rulePath.endsWith('$');
+  const body = anchored ? rulePath.slice(0, -1) : rulePath;
+  const pattern = body
+    .split('*')
+    .map((part) => escapeRegex(part))
+    .join('.*');
+  const regex = new RegExp(`^${pattern}${anchored ? '$' : ''}`);
+  return regex.test(targetPath);
+}
+
+/**
+ * Picks the rules for our user agent (or the wildcard group) and uses the
+ * longest matching rule. Ties go to Allow, as the robots.txt spec says.
+ */
+export function isAllowedByRobots(robotsTxt: string, userAgent: string, targetPath: string): boolean {
+  const token = userAgent.split('/')[0].trim().toLowerCase();
+  const groups: Array<{ agents: string[]; rules: Array<{ allow: boolean; path: string }> }> = [];
+  let agents: string[] = [];
+  let rules: Array<{ allow: boolean; path: string }> = [];
+  let inRules = false;
+
+  for (const rawLine of robotsTxt.split(/\r?\n/)) {
+    const line = rawLine.replace(/#.*$/, '').trim();
+    if (!line) continue;
+    const colon = line.indexOf(':');
+    if (colon < 0) continue;
+    const key = line.slice(0, colon).trim().toLowerCase();
+    const value = line.slice(colon + 1).trim();
+
+    if (key === 'user-agent') {
+      if (inRules) {
+        groups.push({ agents, rules });
+        agents = [];
+        rules = [];
+        inRules = false;
+      }
+      agents.push(value.toLowerCase());
+    } else if (key === 'allow' || key === 'disallow') {
+      if (agents.length === 0) continue;
+      inRules = true;
+      rules.push({ allow: key === 'allow', path: value });
+    }
+  }
+  if (agents.length) groups.push({ agents, rules });
+
+  const specific = groups.filter((group) => group.agents.some((agent) => agent !== '*' && token.includes(agent)));
+  const wildcard = groups.filter((group) => group.agents.includes('*'));
+  const selected = specific.length ? specific : wildcard;
+  if (!selected.length) return true;
+
+  let bestLength = -1;
+  let allowed = true;
+  for (const group of selected) {
+    for (const rule of group.rules) {
+      if (!ruleMatches(rule.path, targetPath)) continue;
+      if (rule.path.length > bestLength) {
+        bestLength = rule.path.length;
+        allowed = rule.allow;
+      } else if (rule.path.length === bestLength && rule.allow) {
+        allowed = true;
+      }
+    }
+  }
+  return allowed;
+}
