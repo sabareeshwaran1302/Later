@@ -40,3 +40,13 @@ describe('isPrivateAddress', () => {
     }
   });
 });
+
+describe('validateUrl', () => {
+  it('accepts a public http or https page', async () => {
+    const url = await validateUrl('https://college.test/notices', {
+      allowPrivate: false,
+      lookup: publicLookup,
+    });
+    expect(url.hostname).toBe('college.test');
+  });
+});
