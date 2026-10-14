@@ -82,4 +82,28 @@ describe('validateUrl', () => {
       validateUrl('http://rebind.test/', { allowPrivate: false, lookup: privateLookup }),
     ).rejects.toThrow(/not public/i);
   });
+
+  it('rejects a private redirect', async () => {
+    const fetchImpl = (async (input: string | URL | Request) => {
+      const url = String(input);
+      if (url.endsWith('/robots.txt')) {
+        return new Response('User-agent: *\nAllow: /', {
+          status: 200,
+          headers: { 'content-type': 'text/plain' },
+        });
+      }
+      return new Response(null, {
+        status: 302,
+        headers: { location: 'http://127.0.0.1/internal' },
+      });
+    }) as typeof fetch;
+
+    await expect(
+      safeFetchHtml('http://public.test/page', {
+        ...baseSettings,
+        lookup: publicLookup,
+        fetchImpl,
+      }),
+    ).rejects.toThrow(/not public/i);
+  });
 });
