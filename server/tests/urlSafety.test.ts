@@ -72,4 +72,14 @@ describe('validateUrl', () => {
       await expect(validateUrl(url, { allowPrivate: false }), url).rejects.toThrow(/not public/i);
     }
   });
+
+  it('rejects a public name that points to a private address', async () => {
+    const privateLookup: LookupFn = async () => [
+      { address: '93.184.216.34', family: 4 },
+      { address: '10.1.2.3', family: 4 },
+    ];
+    await expect(
+      validateUrl('http://rebind.test/', { allowPrivate: false, lookup: privateLookup }),
+    ).rejects.toThrow(/not public/i);
+  });
 });
