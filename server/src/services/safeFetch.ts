@@ -273,3 +273,43 @@ async function fetchText(rawUrl: string, settings: FetchSettings, expectHtml: bo
 
   throw new FetchError('The page redirects too many times.');
 }
+
+async function robotsAllows(url: URL, settings: FetchSettings): Promise<boolean> {
+  const robotsUrl = new URL('/robots.txt', url.origin).toString();
+  try {
+    const response = await fetchText(robotsUrl, { ...settings, maxBytes: 100_000 }, false);
+    const token = settings.userAgent.split('/')[0];
+    return isAllowedByRobots(response.text, token, `${url.pathname}${url.search}`);
+  } catch {
+    // No robots.txt, or it could not be read. The page itself is still checked.
+    return true;
+  }
+}
+
+export async function safeFetchHtml(rawUrl: string, settings: FetchSettings): Promise<FetchedHtml> {
+  const start = await validateUrl(rawUrl, { allowPrivate: settings.allowPrivate, lookup: settings.lookup });
+  if (!(await robotsAllows(start, settings))) {
+    throw new FetchError('The site does not allow automatic checks of this page (robots.txt).');
+  }
+  const response = await fetchText(rawUrl, settings, true);
+  return { html: response.text, finalUrl: response.finalUrl };
+}
+
+export function createFetcher(config: AppConfig): HtmlFetcher {
+  return (url: string) =>
+    safeFetchHtml(url, {
+      timeoutMs: config.fetchTimeoutMs,
+      maxBytes: config.maxPageBytes,
+      userAgent: config.userAgent,
+      allowPrivate: config.allowPrivateHosts,
+    });
+}
+
+export function fetchSettingsFromConfig(config: AppConfig): FetchSettings {
+  return {
+    timeoutMs: config.fetchTimeoutMs,
+    maxBytes: config.maxPageBytes,
+    userAgent: config.userAgent,
+    allowPrivate: config.allowPrivateHosts,
+  };
+}
