@@ -59,4 +59,17 @@ describe('validateUrl', () => {
     ).rejects.toThrow(/username and password/i);
     await expect(validateUrl('not a url', { allowPrivate: false })).rejects.toThrow(/full page/i);
   });
+
+  it('rejects localhost and private addresses', async () => {
+    for (const url of [
+      'http://localhost:4000/notices',
+      'http://127.0.0.1/notices',
+      'http://10.0.0.8/',
+      'http://[::1]/',
+      'http://169.254.169.254/latest/meta-data',
+      'http://intranet.local/',
+    ]) {
+      await expect(validateUrl(url, { allowPrivate: false }), url).rejects.toThrow(/not public/i);
+    }
+  });
 });
