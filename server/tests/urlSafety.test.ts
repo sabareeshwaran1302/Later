@@ -49,4 +49,14 @@ describe('validateUrl', () => {
     });
     expect(url.hostname).toBe('college.test');
   });
+
+  it('rejects other protocols and links with credentials', async () => {
+    await expect(validateUrl('ftp://college.test/file', { allowPrivate: false })).rejects.toThrow(
+      /http and https/i,
+    );
+    await expect(
+      validateUrl('https://user:pass@college.test/', { allowPrivate: false, lookup: publicLookup }),
+    ).rejects.toThrow(/username and password/i);
+    await expect(validateUrl('not a url', { allowPrivate: false })).rejects.toThrow(/full page/i);
+  });
 });
