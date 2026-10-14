@@ -33,4 +33,10 @@ describe('isPrivateAddress', () => {
       expect(isPrivateAddress(address), address).toBe(true);
     }
   });
+
+  it('allows public addresses', () => {
+    for (const address of ['8.8.8.8', '1.1.1.1', '93.184.216.34', '2606:4700:4700::1111']) {
+      expect(isPrivateAddress(address), address).toBe(false);
+    }
+  });
 });
