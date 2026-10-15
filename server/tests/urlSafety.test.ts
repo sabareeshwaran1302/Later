@@ -114,4 +114,11 @@ describe('robots.txt rules', () => {
     expect(isAllowedByRobots(robots, 'LaterBot', '/private/notice')).toBe(false);
     expect(isAllowedByRobots(robots, 'LaterBot', '/notices')).toBe(true);
   });
+
+  it('uses the longest matching rule and lets Allow win a tie', () => {
+    const robots = 'User-agent: *\nDisallow: /notices\nAllow: /notices/public';
+    expect(isAllowedByRobots(robots, 'LaterBot', '/notices')).toBe(false);
+    expect(isAllowedByRobots(robots, 'LaterBot', '/notices/public/1')).toBe(true);
+    expect(isAllowedByRobots('User-agent: *\nDisallow: /a\nAllow: /a', 'LaterBot', '/a')).toBe(true);
+  });
 });
