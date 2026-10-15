@@ -127,4 +127,10 @@ describe('robots.txt rules', () => {
     expect(isAllowedByRobots(robots, 'LaterBot/1.0', '/admin/page')).toBe(false);
     expect(isAllowedByRobots(robots, 'LaterBot/1.0', '/notices')).toBe(true);
   });
+
+  it('supports wildcard and end anchor patterns', () => {
+    const robots = 'User-agent: *\nDisallow: /*.pdf$';
+    expect(isAllowedByRobots(robots, 'LaterBot', '/files/notice.pdf')).toBe(false);
+    expect(isAllowedByRobots(robots, 'LaterBot', '/files/notice.pdf.html')).toBe(true);
+  });
 });
