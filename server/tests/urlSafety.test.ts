@@ -133,4 +133,8 @@ describe('robots.txt rules', () => {
     expect(isAllowedByRobots(robots, 'LaterBot', '/files/notice.pdf')).toBe(false);
     expect(isAllowedByRobots(robots, 'LaterBot', '/files/notice.pdf.html')).toBe(true);
   });
+
+  it('allows everything when robots.txt is empty', () => {
+    expect(isAllowedByRobots('', 'LaterBot', '/anything')).toBe(true);
+  });
 });
