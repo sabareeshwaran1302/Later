@@ -107,3 +107,11 @@ describe('validateUrl', () => {
     ).rejects.toThrow(/not public/i);
   });
 });
+
+describe('robots.txt rules', () => {
+  it('obeys a wildcard disallow', () => {
+    const robots = 'User-agent: *\nDisallow: /private/';
+    expect(isAllowedByRobots(robots, 'LaterBot', '/private/notice')).toBe(false);
+    expect(isAllowedByRobots(robots, 'LaterBot', '/notices')).toBe(true);
+  });
+});
