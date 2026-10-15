@@ -121,4 +121,10 @@ describe('robots.txt rules', () => {
     expect(isAllowedByRobots(robots, 'LaterBot', '/notices/public/1')).toBe(true);
     expect(isAllowedByRobots('User-agent: *\nDisallow: /a\nAllow: /a', 'LaterBot', '/a')).toBe(true);
   });
+
+  it('prefers a group written for LaterBot', () => {
+    const robots = 'User-agent: *\nDisallow:\n\nUser-agent: LaterBot\nDisallow: /admin';
+    expect(isAllowedByRobots(robots, 'LaterBot/1.0', '/admin/page')).toBe(false);
+    expect(isAllowedByRobots(robots, 'LaterBot/1.0', '/notices')).toBe(true);
+  });
 });
