@@ -44,3 +44,42 @@ export class EventHub {
         event = JSON.parse(message.payload) as LiveEvent;
       } catch {
         return;
+      }
+      this.broadcast(event);
+    });
+
+    const scheduleReconnect = () => {
+      if (this.stopped || this.reconnectTimer) return;
+      this.reconnectTimer = setTimeout(() => {
+        this.reconnectTimer = null;
+        this.connect().catch(() => scheduleReconnect());
+      }, 2000);
+    };
+
+    client.on('error', () => {
+      scheduleReconnect();
+    });
+    client.on('end', () => {
+      if (this.client === client) this.client = null;
+      scheduleReconnect();
+    });
+
+    try {
+      await client.connect();
+      await client.query('LISTEN later_events');
+    } catch (error) {
+      await client.end().catch(() => undefined);
+      if (this.client === client) this.client = null;
+      throw error;
+    }
+  }
+
+  private broadcast(event: LiveEvent): void {
+    const listeners = this.subscribers.get(Number(event.userId));
+    if (!listeners || listeners.size === 0) return;
+    const frame = `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`;
+    for (const response of listeners) {
+      try {
+        response.write(frame);
+      } catch {
+        listeners.delete(response);
