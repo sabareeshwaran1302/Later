@@ -83,3 +83,67 @@ export class EventHub {
         response.write(frame);
       } catch {
         listeners.delete(response);
+      }
+    }
+  }
+
+  subscribe(userId: number, response: Response): () => void {
+    let listeners = this.subscribers.get(userId);
+    if (!listeners) {
+      listeners = new Set();
+      this.subscribers.set(userId, listeners);
+    }
+    listeners.add(response);
+
+    response.write('event: ready\ndata: {"ok":true}\n\n');
+    const heartbeat = setInterval(() => {
+      try {
+        response.write(': ping\n\n');
+      } catch {
+        // The close handler removes the client.
+      }
+    }, 20_000);
+
+    let closed = false;
+    const cleanup = () => {
+      if (closed) return;
+      closed = true;
+      clearInterval(heartbeat);
+      const current = this.subscribers.get(userId);
+      if (current) {
+        current.delete(response);
+        if (current.size === 0) this.subscribers.delete(userId);
+      }
+    };
+
+    response.on('close', cleanup);
+    response.on('error', cleanup);
+    return cleanup;
+  }
+
+  async stop(): Promise<void> {
+    this.stopped = true;
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+    for (const listeners of this.subscribers.values()) {
+      for (const response of listeners) {
+        try {
+          response.end();
+        } catch {
+          // Ignore clients that already closed.
+        }
+      }
+    }
+    this.subscribers.clear();
+    if (this.client) {
+      await this.client.end().catch(() => undefined);
+      this.client = null;
+    }
+  }
+}
+
+export function createEventHub(pool: Pool, databaseUrl: string): EventHub {
+  return new EventHub(pool, databaseUrl);
+}
