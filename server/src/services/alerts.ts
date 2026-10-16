@@ -97,3 +97,53 @@ function buildMessage(alert: PendingAlert, config: AppConfig): { subject: string
 
   return { subject, text: lines.join('\n'), html };
 }
+
+/**
+ * Sends alerts that have not been emailed yet. Failed sends stay in the
+ * table and are tried again after five minutes, up to five attempts.
+ */
+export async function deliverPendingAlerts(deps: MailerDeps, alertIds?: number[]): Promise<number> {
+  const ids = alertIds && alertIds.length ? alertIds : null;
+  const pending = await deps.db.query<PendingAlert>(
+    `SELECT a.id, a.type, a.attempts, u.email, u.name, i.title, i.link,
+            i.deadline_hint::text AS deadline_hint,
+            ui.deadline::text AS deadline,
+            p.title AS page_title, p.url AS page_url
+     FROM alerts a
+     JOIN users u ON u.id = a.user_id
+     JOIN items i ON i.id = a.item_id
+     JOIN pages p ON p.id = i.page_id
+     LEFT JOIN user_items ui ON ui.item_id = a.item_id AND ui.user_id = a.user_id
+     WHERE a.sent_at IS NULL
+       AND u.email_alerts = true
+       AND a.attempts < 5
+       AND (a.last_attempt_at IS NULL OR a.last_attempt_at < now() - interval '5 minutes')
+       AND ($1::int[] IS NULL OR a.id = ANY($1::int[]))
+     ORDER BY a.created_at
+     LIMIT 50`,
+    [ids],
+  );
+
+  let sent = 0;
+  for (const alert of pending.rows) {
+    try {
+      const message = buildMessage(alert, deps.config);
+      await deps.mailer.sendMail({ to: alert.email, ...message });
+      await deps.db.query(
+        'UPDATE alerts SET sent_at = now(), attempts = attempts + 1, last_attempt_at = now(), last_error = NULL WHERE id = $1',
+        [alert.id],
+      );
+      sent += 1;
+    } catch (error) {
+      await deps.db.query(
+        'UPDATE alerts SET attempts = attempts + 1, last_attempt_at = now(), last_error = $2 WHERE id = $1',
+        [alert.id, String((error as Error).message || error).slice(0, 300)],
+      );
+      if (deps.config.env !== 'test') {
+        console.error(`[email] alert ${alert.id} failed: ${(error as Error).message}`);
+      }
+    }
+  }
+
+  return sent;
+}
