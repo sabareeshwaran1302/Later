@@ -69,4 +69,18 @@ describe('checkPage detection', () => {
     const alerts = await pool.query('SELECT id FROM alerts');
     expect(alerts.rowCount).toBe(1);
   });
+
+  it('ignores a changed visitor counter and a different notice order', async () => {
+    const user = await createUser(pool, 'one@college.test');
+    const watch = await addWatch(user.id);
+
+    state.html = noticeHtml(BASE_NOTICES, { counter: 99999 });
+    const counter = await checkPage(watch.pageId, makeDeps());
+    expect(counter).toMatchObject({ result: 'ok', added: 0, removed: 0, alerts: 0 });
+
+    state.html = noticeHtml([...BASE_NOTICES].reverse());
+    const reorder = await checkPage(watch.pageId, makeDeps());
+    expect(reorder).toMatchObject({ result: 'ok', added: 0, removed: 0, alerts: 0 });
+    expect(mailer.messages).toHaveLength(0);
+  });
 });
