@@ -204,3 +204,60 @@ export async function checkPage(
       'SELECT user_id, keywords FROM watches WHERE page_id = $1 AND paused = false',
       [pageId],
     );
+
+    for (const item of newItems) {
+      for (const follower of followers.rows) {
+        if (!matchesKeywords(follower.keywords, item.title, item.link)) continue;
+
+        await client.query(
+          'INSERT INTO user_items (user_id, item_id, state) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING',
+          [follower.user_id, item.id, 'new'],
+        );
+        const alert = await client.query<{ id: number }>(
+          `INSERT INTO alerts (user_id, item_id, type)
+           VALUES ($1, $2, 'new')
+           ON CONFLICT (user_id, item_id, type) DO NOTHING
+           RETURNING id`,
+          [follower.user_id, item.id],
+        );
+        if (alert.rowCount) {
+          alertsCreated += 1;
+          liveEvents.push({
+            type: 'notice',
+            userId: follower.user_id,
+            itemId: item.id,
+            title: item.title,
+            link: item.link,
+            deadlineHint: item.deadlineHint,
+            pageId,
+            pageTitle: fetched.finalUrl,
+          });
+        }
+      }
+    }
+
+    for (const removed of removedItems) {
+      for (const follower of followers.rows) {
+        liveEvents.push({
+          type: 'removed',
+          userId: follower.user_id,
+          itemId: removed.id,
+          title: removed.title,
+          pageId,
+        });
+      }
+    }
+
+    await client.query(
+      `UPDATE pages
+       SET title = COALESCE(NULLIF($2, ''), title), status = 'active', fail_count = 0,
+           last_checked_at = now(), next_check_at = now() + make_interval(mins => interval_minutes),
+           locked_until = NULL
+       WHERE id = $1`,
+      [pageId, fetched.finalUrl],
+    );
+
+    await client.query(
+      "INSERT INTO checks (page_id, result, items_found) VALUES ($1, 'ok', $2)",
+      [pageId, notices.length],
+    );
