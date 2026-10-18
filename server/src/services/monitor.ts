@@ -113,3 +113,39 @@ export async function checkPage(
       delayMinutes: delay,
     });
   }
+
+  let notices: NoticeDraft[];
+  try {
+    notices = extractNotices(fetched.html, page.selector, fetched.finalUrl);
+  } catch (error) {
+    const failCount = page.fail_count + 1;
+    return recordFailure(deps, {
+      pageId,
+      message: 'The saved notice list was not found on the page. The layout may have changed.',
+      kind: 'fault',
+      failCount,
+      attention: true,
+      delayMinutes: 15,
+    });
+  }
+
+  const beforeRows = await deps.db.query<{ id: number }>(
+    'SELECT id FROM items WHERE page_id = $1 AND removed_at IS NULL',
+    [pageId],
+  );
+  if (notices.length === 0 && beforeRows.rows.length > 0) {
+    return recordFailure(deps, {
+      pageId,
+      message: 'No notices were found where the page had some before. The layout may have changed.',
+      kind: 'fault',
+      failCount: page.fail_count + 1,
+      attention: true,
+      delayMinutes: 15,
+    });
+  }
+
+  const client = await deps.db.connect();
+  const newItems: Array<{ id: number; title: string; link: string; deadlineHint: string | null }> = [];
+  const removedItems: Array<{ id: number; title: string }> = [];
+  const liveEvents: LiveEvent[] = [];
+  let alertsCreated = 0;
