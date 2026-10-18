@@ -149,3 +149,58 @@ export async function checkPage(
   const removedItems: Array<{ id: number; title: string }> = [];
   const liveEvents: LiveEvent[] = [];
   let alertsCreated = 0;
+
+  try {
+    await client.query('BEGIN');
+    await client.query('SELECT id FROM pages WHERE id = $1 FOR UPDATE', [pageId]);
+
+    const existing = await client.query<{
+      id: number;
+      fingerprint: string;
+      title: string;
+      removed_at: Date | null;
+    }>('SELECT id, fingerprint, title, removed_at FROM items WHERE page_id = $1 FOR UPDATE', [pageId]);
+    const byFingerprint = new Map(existing.rows.map((row) => [row.fingerprint, row]));
+
+    const draftsByFingerprint = new Map(notices.map((notice) => [notice.fingerprint, notice]));
+    for (const row of existing.rows) {
+      if (!row.removed_at && !draftsByFingerprint.has(row.fingerprint)) {
+        removedItems.push({ id: row.id, title: row.title });
+      }
+    }
+
+    for (const draft of notices) {
+      const found = byFingerprint.get(draft.fingerprint);
+      if (found) {
+        await client.query(
+          `UPDATE items
+           SET title = $2, link = $3, deadline_hint = $4, last_seen = now(), removed_at = NULL
+           WHERE id = $1`,
+          [found.id, draft.title, draft.link, draft.deadlineHint],
+        );
+      } else {
+        const inserted = await client.query<{ id: number }>(
+          `INSERT INTO items (page_id, title, link, fingerprint, deadline_hint)
+           VALUES ($1, $2, $3, $4, $5)
+           RETURNING id`,
+          [pageId, draft.title, draft.link, draft.fingerprint, draft.deadlineHint],
+        );
+        newItems.push({
+          id: inserted.rows[0].id,
+          title: draft.title,
+          link: draft.link,
+          deadlineHint: draft.deadlineHint,
+        });
+      }
+    }
+
+    if (removedItems.length) {
+      await client.query('UPDATE items SET removed_at = now() WHERE id = ANY($1::int[])', [
+        removedItems.map((item) => item.id),
+      ]);
+    }
+
+    const followers = await client.query<{ user_id: number; keywords: string }>(
+      'SELECT user_id, keywords FROM watches WHERE page_id = $1 AND paused = false',
+      [pageId],
+    );
