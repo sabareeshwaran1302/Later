@@ -261,3 +261,41 @@ export async function checkPage(
       "INSERT INTO checks (page_id, result, items_found) VALUES ($1, 'ok', $2)",
       [pageId, notices.length],
     );
+
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => undefined);
+    await deps.db
+      .query('UPDATE pages SET locked_until = NULL WHERE id = $1', [pageId])
+      .catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
+
+  if (liveEvents.length) {
+    await publishEvents(deps.db, liveEvents);
+  }
+
+  const followers = await deps.db.query<{ user_id: number }>(
+    'SELECT DISTINCT user_id FROM watches WHERE page_id = $1 AND paused = false',
+    [pageId],
+  );
+  await publishEvents(
+    deps.db,
+    followers.rows.map((row) => ({ type: 'watch' as const, userId: row.user_id, pageId, status: 'active' })),
+  );
+
+  if (alertsCreated > 0) {
+    await deliverPendingAlerts(deps);
+  }
+
+  return {
+    result: 'ok',
+    itemsFound: notices.length,
+    added: newItems.length,
+    removed: removedItems.length,
+    alerts: alertsCreated,
+  };
+}
+
