@@ -83,4 +83,18 @@ describe('checkPage detection', () => {
     expect(reorder).toMatchObject({ result: 'ok', added: 0, removed: 0, alerts: 0 });
     expect(mailer.messages).toHaveLength(0);
   });
+
+  it('marks a missing notice as removed without emailing', async () => {
+    const user = await createUser(pool, 'one@college.test');
+    const watch = await addWatch(user.id);
+
+    state.html = noticeHtml(BASE_NOTICES.slice(0, 2));
+    const result = await checkPage(watch.pageId, makeDeps());
+    expect(result).toMatchObject({ result: 'ok', added: 0, removed: 1, alerts: 0 });
+    expect(mailer.messages).toHaveLength(0);
+
+    const removed = await pool.query('SELECT title FROM items WHERE removed_at IS NOT NULL');
+    expect(removed.rowCount).toBe(1);
+    expect(removed.rows[0].title).toBe('Lab allocation for second year');
+  });
 });
