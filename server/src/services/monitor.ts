@@ -71,3 +71,45 @@ async function recordFailure(deps: MonitorDeps, options: FailureOptions): Promis
 
   return { result: options.kind, itemsFound: 0, added: 0, removed: 0, alerts: 0, error: options.message };
 }
+
+/**
+ * Checks one page and saves all changes in a single transaction.
+ * The page row is locked first so two workers never check it together.
+ */
+export async function checkPage(
+  pageId: number,
+  deps: MonitorDeps,
+  options: { manual?: boolean } = {},
+): Promise<CheckResult> {
+  const claim = await deps.db.query<PageRow>(
+    `UPDATE pages
+     SET locked_until = now() + interval '2 minutes'
+     WHERE id = $1 AND ($2::boolean OR status = 'active')
+       AND (locked_until IS NULL OR locked_until < now())
+       AND EXISTS (SELECT 1 FROM watches w WHERE w.page_id = pages.id AND w.paused = false)
+     RETURNING id, url, selector, interval_minutes, fail_count`,
+    [pageId, options.manual === true],
+  );
+
+  if (claim.rowCount === 0) {
+    return { result: 'locked', itemsFound: 0, added: 0, removed: 0, alerts: 0 };
+  }
+
+  const page = claim.rows[0];
+
+  let fetched;
+  try {
+    fetched = await deps.fetcher(page.url);
+  } catch (error) {
+    const message = error instanceof FetchError ? error.message : 'Could not open the page.';
+    const failCount = page.fail_count + 1;
+    const delay = Math.min(60, 5 * 2 ** (failCount - 1));
+    return recordFailure(deps, {
+      pageId,
+      message,
+      kind: 'error',
+      failCount,
+      attention: failCount >= 3,
+      delayMinutes: delay,
+    });
+  }
