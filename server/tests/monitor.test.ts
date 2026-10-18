@@ -1,0 +1,72 @@
+import type { Pool } from 'pg';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { deliverPendingAlerts } from '../src/services/alerts';
+import { checkPage } from '../src/services/monitor';
+import { FetchError, type HtmlFetcher } from '../src/services/safeFetch';
+import { createWatchFromUrl } from '../src/services/watches';
+import { BASE_NOTICES, createFakeMailer, createUser, noticeHtml, resetDb, setupDb, testConfig, type FakeMailer } from './helpers';
+
+const PAGE_URL = 'https://college.test/notices.html';
+let pool: Pool;
+let mailer: FakeMailer;
+let state: { html: string; fail: boolean };
+
+function makeDeps() {
+  const fetcher: HtmlFetcher = async () => {
+    if (state.fail) throw new FetchError('The page returned HTTP 500.', 500);
+    return { html: state.html, finalUrl: PAGE_URL };
+  };
+  return { db: pool, config: testConfig(), mailer, fetcher };
+}
+
+async function addWatch(userId: number, keywords = '') {
+  return createWatchFromUrl(makeDeps(), userId, { url: PAGE_URL, selector: '#notices', keywords });
+}
+
+beforeAll(async () => {
+  pool = await setupDb();
+});
+
+afterAll(async () => {
+  await pool.end();
+});
+
+beforeEach(async () => {
+  await resetDb(pool);
+  mailer = createFakeMailer();
+  state = { html: noticeHtml(BASE_NOTICES), fail: false };
+});
+
+describe('checkPage detection', () => {
+  it('adds a new notice, emails once and stays quiet on the next check', async () => {
+    const user = await createUser(pool, 'one@college.test');
+    const watch = await addWatch(user.id);
+    expect(watch.itemCount).toBe(3);
+
+    state.html = noticeHtml([
+      ...BASE_NOTICES,
+      {
+        title: 'New scholarship 2027',
+        href: 'https://college.test/notices/new-scholarship',
+        extra: 'Last date: 10/02/2027',
+      },
+    ]);
+
+    const first = await checkPage(watch.pageId, makeDeps());
+    expect(first).toMatchObject({ result: 'ok', added: 1, removed: 0, alerts: 1, itemsFound: 4 });
+    expect(mailer.messages).toHaveLength(1);
+    expect(mailer.messages[0].subject).toBe('New notice: New scholarship 2027');
+    // Email body shows the suggested last date from the notice text.
+    expect(mailer.messages[0].text).toContain('10 Feb 2027');
+
+    const alert = await pool.query('SELECT sent_at, attempts FROM alerts');
+    expect(alert.rowCount).toBe(1);
+    expect(alert.rows[0].sent_at).not.toBeNull();
+
+    const second = await checkPage(watch.pageId, makeDeps());
+    expect(second).toMatchObject({ result: 'ok', added: 0, removed: 0, alerts: 0 });
+    expect(mailer.messages).toHaveLength(1);
+    const alerts = await pool.query('SELECT id FROM alerts');
+    expect(alerts.rowCount).toBe(1);
+  });
+});
