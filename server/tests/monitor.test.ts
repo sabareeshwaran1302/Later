@@ -125,4 +125,30 @@ describe('checkPage detection', () => {
     page = await pool.query('SELECT status, fail_count FROM pages WHERE id = $1', [watch.pageId]);
     expect(page.rows[0]).toMatchObject({ status: 'active', fail_count: 0 });
   });
+
+  it('reports a layout break as a fault and does not remove notices', async () => {
+    const user = await createUser(pool, 'one@college.test');
+    const watch = await addWatch(user.id);
+
+    state.html = '<html><head><title>Changed</title></head><body><div id="other"><a href="/menu">Menu</a></div></body></html>';
+    const broken = await checkPage(watch.pageId, makeDeps());
+    expect(broken.result).toBe('fault');
+    expect(broken.error).toMatch(/layout may have changed/i);
+    expect(mailer.messages).toHaveLength(0);
+
+    const page = await pool.query('SELECT status FROM pages WHERE id = $1', [watch.pageId]);
+    expect(page.rows[0].status).toBe('needs_attention');
+    const activeItems = await pool.query('SELECT id FROM items WHERE removed_at IS NULL');
+    expect(activeItems.rowCount).toBe(3);
+
+    state.html = noticeHtml([]);
+    const manualEmpty = await checkPage(watch.pageId, makeDeps(), { manual: true });
+    expect(manualEmpty.result).toBe('fault');
+    const stillActive = await pool.query('SELECT id FROM items WHERE removed_at IS NULL');
+    expect(stillActive.rowCount).toBe(3);
+
+    state.html = noticeHtml(BASE_NOTICES);
+    const recovered = await checkPage(watch.pageId, makeDeps(), { manual: true });
+    expect(recovered.result).toBe('ok');
+  });
 });
