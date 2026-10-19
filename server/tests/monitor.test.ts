@@ -97,4 +97,32 @@ describe('checkPage detection', () => {
     expect(removed.rowCount).toBe(1);
     expect(removed.rows[0].title).toBe('Lab allocation for second year');
   });
+
+  it('keeps old notices when the page returns an error, then marks needs attention', async () => {
+    const user = await createUser(pool, 'one@college.test');
+    const watch = await addWatch(user.id);
+    state.fail = true;
+
+    const first = await checkPage(watch.pageId, makeDeps());
+    expect(first.result).toBe('error');
+    expect(first.error).toMatch(/HTTP 500/);
+
+    let page = await pool.query('SELECT status, fail_count FROM pages WHERE id = $1', [watch.pageId]);
+    expect(page.rows[0]).toMatchObject({ status: 'active', fail_count: 1 });
+
+    await checkPage(watch.pageId, makeDeps());
+    await checkPage(watch.pageId, makeDeps());
+    page = await pool.query('SELECT status, fail_count FROM pages WHERE id = $1', [watch.pageId]);
+    expect(page.rows[0]).toMatchObject({ status: 'needs_attention', fail_count: 3 });
+
+    const activeItems = await pool.query('SELECT id FROM items WHERE removed_at IS NULL');
+    expect(activeItems.rowCount).toBe(3);
+    expect(mailer.messages).toHaveLength(0);
+
+    state.fail = false;
+    const manual = await checkPage(watch.pageId, makeDeps(), { manual: true });
+    expect(manual.result).toBe('ok');
+    page = await pool.query('SELECT status, fail_count FROM pages WHERE id = $1', [watch.pageId]);
+    expect(page.rows[0]).toMatchObject({ status: 'active', fail_count: 0 });
+  });
 });
