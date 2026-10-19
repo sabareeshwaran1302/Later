@@ -189,3 +189,35 @@ describe('checkPage detection', () => {
     expect(result.result).toBe('locked');
   });
 });
+
+describe('email retries', () => {
+  it('keeps a failed alert and sends it on a later retry', async () => {
+    const user = await createUser(pool, 'one@college.test');
+    const watch = await addWatch(user.id);
+    mailer.failNext = 1;
+
+    state.html = noticeHtml([
+      ...BASE_NOTICES,
+      { title: 'Retry scholarship', href: 'https://college.test/notices/retry' },
+    ]);
+    const result = await checkPage(watch.pageId, makeDeps());
+    expect(result.alerts).toBe(1);
+    expect(mailer.messages).toHaveLength(0);
+
+    let alert = await pool.query('SELECT sent_at, attempts, last_error FROM alerts');
+    expect(alert.rows[0].sent_at).toBeNull();
+    expect(alert.rows[0].attempts).toBe(1);
+    expect(alert.rows[0].last_error).toMatch(/SMTP unavailable/);
+
+    const tooSoon = await deliverPendingAlerts(makeDeps());
+    expect(tooSoon).toBe(0);
+
+    await pool.query("UPDATE alerts SET last_attempt_at = now() - interval '10 minutes'");
+    const sent = await deliverPendingAlerts(makeDeps());
+    expect(sent).toBe(1);
+    expect(mailer.messages).toHaveLength(1);
+    alert = await pool.query('SELECT sent_at, attempts FROM alerts');
+    expect(alert.rows[0].sent_at).not.toBeNull();
+    expect(alert.rows[0].attempts).toBe(2);
+  });
+});
