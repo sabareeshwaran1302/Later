@@ -151,4 +151,31 @@ describe('checkPage detection', () => {
     const recovered = await checkPage(watch.pageId, makeDeps(), { manual: true });
     expect(recovered.result).toBe('ok');
   });
+
+  it('checks a shared page once and respects each follower keywords', async () => {
+    const one = await createUser(pool, 'one@college.test');
+    const two = await createUser(pool, 'two@college.test');
+    const watchOne = await addWatch(one.id, 'scholarship');
+    const watchTwo = await addWatch(two.id, 'internship');
+    expect(watchTwo.pageId).toBe(watchOne.pageId);
+
+    state.html = noticeHtml([
+      ...BASE_NOTICES,
+      { title: 'Scholarship deadline extended', href: 'https://college.test/notices/s1' },
+      { title: 'Internship fair 2027', href: 'https://college.test/notices/i1' },
+    ]);
+
+    const result = await checkPage(watchOne.pageId, makeDeps());
+    expect(result).toMatchObject({ result: 'ok', added: 2, alerts: 2 });
+    expect(mailer.messages).toHaveLength(2);
+    expect(mailer.messages.map((message) => message.to).sort()).toEqual([
+      'one@college.test',
+      'two@college.test',
+    ]);
+    expect(mailer.messages.find((m) => m.to === 'one@college.test')?.subject).toContain('Scholarship');
+    expect(mailer.messages.find((m) => m.to === 'two@college.test')?.subject).toContain('Internship');
+
+    const pages = await pool.query('SELECT id FROM pages');
+    expect(pages.rowCount).toBe(1);
+  });
 });
