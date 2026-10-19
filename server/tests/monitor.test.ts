@@ -178,4 +178,14 @@ describe('checkPage detection', () => {
     const pages = await pool.query('SELECT id FROM pages');
     expect(pages.rowCount).toBe(1);
   });
+
+  it('skips a page that another worker has locked', async () => {
+    const user = await createUser(pool, 'one@college.test');
+    const watch = await addWatch(user.id);
+    await pool.query("UPDATE pages SET locked_until = now() + interval '1 minute' WHERE id = $1", [
+      watch.pageId,
+    ]);
+    const result = await checkPage(watch.pageId, makeDeps());
+    expect(result.result).toBe('locked');
+  });
 });
