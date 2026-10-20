@@ -49,4 +49,20 @@ describe('auth and settings', () => {
     expect(me.status).toBe(200);
     expect(me.body.user.email).toBe('asha@college.test');
   });
+
+  it('does not allow the same email twice', async () => {
+    const { app } = makeApp();
+    await request(app).post('/api/auth/register').send({
+      name: 'Asha',
+      email: 'asha@college.test',
+      password: 'strongpass1',
+    });
+    const again = await request(app).post('/api/auth/register').send({
+      name: 'Another Asha',
+      email: 'ASHA@college.test',
+      password: 'strongpass2',
+    });
+    expect(again.status).toBe(409);
+    expect(again.body.error).toMatch(/already exists/i);
+  });
 });
