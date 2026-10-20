@@ -1,0 +1,52 @@
+import request from 'supertest';
+import type { Pool } from 'pg';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { createApp } from '../src/app';
+import { createFetcher } from '../src/services/safeFetch';
+import { createFakeMailer, resetDb, setupDb, testConfig } from './helpers';
+
+let pool: Pool;
+
+function makeApp() {
+  const config = testConfig();
+  const mailer = createFakeMailer();
+  const app = createApp({ db: pool, config, mailer, fetcher: createFetcher(config) });
+  return { app, mailer };
+}
+
+beforeAll(async () => {
+  pool = await setupDb();
+});
+
+afterAll(async () => {
+  await pool.end();
+});
+
+beforeEach(async () => {
+  await resetDb(pool);
+});
+
+describe('auth and settings', () => {
+  it('registers a user, returns a token and keeps the email lower case', async () => {
+    const { app } = makeApp();
+    const response = await request(app).post('/api/auth/register').send({
+      name: 'Asha Kumar',
+      email: 'Asha@College.test',
+      password: 'strongpass1',
+    });
+
+    expect(response.status).toBe(201);
+    expect(response.body.token).toBeTruthy();
+    expect(response.body.user).toMatchObject({
+      name: 'Asha Kumar',
+      email: 'asha@college.test',
+      emailAlerts: true,
+    });
+
+    const me = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${response.body.token}`);
+    expect(me.status).toBe(200);
+    expect(me.body.user.email).toBe('asha@college.test');
+  });
+});
