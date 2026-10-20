@@ -31,3 +31,33 @@ const loginSchema = z.object({
 function toUser(row: UserRow) {
   return { id: row.id, name: row.name, email: row.email, emailAlerts: row.email_alerts };
 }
+
+export function createAuthRouter(deps: AppDeps): Router {
+  const router = Router();
+  const { db, config } = deps;
+  const authLimiter = createLimiter(config.rateLimitEnabled, {
+    windowMs: 15 * 60 * 1000,
+    limit: 30,
+    message: 'Too many attempts. Try again in a few minutes.',
+  });
+
+  router.post('/register', authLimiter, async (req, res) => {
+    const input = registerSchema.parse(req.body);
+    const passwordHash = await bcrypt.hash(input.password, 10);
+
+    try {
+      const result = await db.query<UserRow>(
+        `INSERT INTO users (name, email, password_hash)
+         VALUES ($1, $2, $3)
+         RETURNING id, name, email, password_hash, email_alerts`,
+        [input.name, input.email, passwordHash],
+      );
+      const user = result.rows[0];
+      res.status(201).json({ token: signToken(user.id, config), user: toUser(user) });
+    } catch (error) {
+      if ((error as { code?: string }).code === '23505') {
+        throw conflict('An account with this email already exists.');
+      }
+      throw error;
+    }
+  });
