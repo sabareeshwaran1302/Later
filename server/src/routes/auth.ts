@@ -61,3 +61,16 @@ export function createAuthRouter(deps: AppDeps): Router {
       throw error;
     }
   });
+
+  router.post('/login', authLimiter, async (req, res) => {
+    const input = loginSchema.parse(req.body);
+    const result = await db.query<UserRow>(
+      'SELECT id, name, email, password_hash, email_alerts FROM users WHERE email = $1',
+      [input.email],
+    );
+    const user = result.rows[0];
+    if (!user || !(await bcrypt.compare(input.password, user.password_hash))) {
+      throw unauthorized('Email or password is wrong.');
+    }
+    res.json({ token: signToken(user.id, config), user: toUser(user) });
+  });
