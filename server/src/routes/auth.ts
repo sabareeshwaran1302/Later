@@ -74,3 +74,16 @@ export function createAuthRouter(deps: AppDeps): Router {
     }
     res.json({ token: signToken(user.id, config), user: toUser(user) });
   });
+
+  router.get('/me', requireAuth(config), async (req, res) => {
+    const result = await db.query<UserRow>(
+      'SELECT id, name, email, password_hash, email_alerts FROM users WHERE id = $1',
+      [req.userId],
+    );
+    const user = result.rows[0];
+    if (!user) throw unauthorized('Your session has expired. Log in again.');
+    res.json({ user: toUser(user) });
+  });
+
+  return router;
+}
