@@ -65,4 +65,15 @@ describe('auth and settings', () => {
     expect(again.status).toBe(409);
     expect(again.body.error).toMatch(/already exists/i);
   });
+
+  it('rejects a short password with a clear message', async () => {
+    const { app } = makeApp();
+    const response = await request(app).post('/api/auth/register').send({
+      name: 'Asha',
+      email: 'asha@college.test',
+      password: 'short',
+    });
+    expect(response.status).toBe(400);
+    expect(response.body.error).toMatch(/8 characters/i);
+  });
 });
