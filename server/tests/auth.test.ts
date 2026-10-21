@@ -105,4 +105,28 @@ describe('auth and settings', () => {
     const badToken = await request(app).get('/api/items').set('Authorization', 'Bearer broken');
     expect(badToken.status).toBe(401);
   });
+
+  it('reads and updates the email preference', async () => {
+    const { app } = makeApp();
+    const registered = await request(app).post('/api/auth/register').send({
+      name: 'Asha',
+      email: 'asha@college.test',
+      password: 'strongpass1',
+    });
+    const token = registered.body.token;
+
+    const before = await request(app).get('/api/settings').set('Authorization', `Bearer ${token}`);
+    expect(before.status).toBe(200);
+    expect(before.body.emailAlerts).toBe(true);
+
+    const update = await request(app)
+      .patch('/api/settings')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ emailAlerts: false });
+    expect(update.status).toBe(200);
+    expect(update.body.emailAlerts).toBe(false);
+
+    const after = await request(app).get('/api/settings').set('Authorization', `Bearer ${token}`);
+    expect(after.body.emailAlerts).toBe(false);
+  });
 });
