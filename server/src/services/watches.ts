@@ -55,3 +55,20 @@ const WATCH_SELECT = `
   FROM watches w
   JOIN pages p ON p.id = w.page_id
 `;
+
+async function seedItemsForUser(db: Db, userId: number, pageId: number, keywords: string): Promise<number> {
+  const items = await db.query<{ id: number; title: string; link: string }>(
+    'SELECT id, title, link FROM items WHERE page_id = $1 AND removed_at IS NULL',
+    [pageId],
+  );
+  let added = 0;
+  for (const item of items.rows) {
+    if (!matchesKeywords(keywords, item.title, item.link)) continue;
+    const inserted = await db.query(
+      "INSERT INTO user_items (user_id, item_id, state) VALUES ($1, $2, 'new') ON CONFLICT DO NOTHING",
+      [userId, item.id],
+    );
+    added += inserted.rowCount ?? 0;
+  }
+  return added;
+}
