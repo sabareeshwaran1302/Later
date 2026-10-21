@@ -76,4 +76,25 @@ describe('auth and settings', () => {
     expect(response.status).toBe(400);
     expect(response.body.error).toMatch(/8 characters/i);
   });
+
+  it('logs in with the right password and refuses the wrong one', async () => {
+    const { app } = makeApp();
+    await request(app).post('/api/auth/register').send({
+      name: 'Asha',
+      email: 'asha@college.test',
+      password: 'strongpass1',
+    });
+
+    const wrong = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'asha@college.test', password: 'wrongpass1' });
+    expect(wrong.status).toBe(401);
+    expect(wrong.body.error).toMatch(/wrong/i);
+
+    const right = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'ASHA@college.test', password: 'strongpass1' });
+    expect(right.status).toBe(200);
+    expect(right.body.token).toBeTruthy();
+  });
 });
