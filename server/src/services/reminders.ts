@@ -31,3 +31,38 @@ export async function runReminders(deps: MonitorDeps): Promise<number> {
        AND i.removed_at IS NULL
      ORDER BY ui.deadline`,
   );
+
+  const events: LiveEvent[] = [];
+  const createdIds: number[] = [];
+
+  for (const row of due.rows) {
+    const type = row.days_left === 7 ? 'reminder_7' : 'reminder_1';
+    const inserted = await deps.db.query<{ id: number }>(
+      `INSERT INTO alerts (user_id, item_id, type)
+       VALUES ($1, $2, $3)
+       ON CONFLICT (user_id, item_id, type) DO NOTHING
+       RETURNING id`,
+      [row.user_id, row.item_id, type],
+    );
+    if (!inserted.rowCount) continue;
+
+    createdIds.push(inserted.rows[0].id);
+    events.push({
+      type: 'reminder',
+      userId: row.user_id,
+      itemId: row.item_id,
+      title: row.title,
+      daysLeft: row.days_left,
+      deadline: row.deadline,
+      pageId: row.page_id,
+    });
+  }
+
+  if (events.length) {
+    await publishEvents(deps.db, events);
+  }
+  if (createdIds.length) {
+    await deliverPendingAlerts(deps, createdIds);
+  }
+  return createdIds.length;
+}
