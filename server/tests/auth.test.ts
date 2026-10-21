@@ -97,4 +97,12 @@ describe('auth and settings', () => {
     expect(right.status).toBe(200);
     expect(right.body.token).toBeTruthy();
   });
+
+  it('needs a token for private routes', async () => {
+    const { app } = makeApp();
+    const response = await request(app).get('/api/watches');
+    expect(response.status).toBe(401);
+    const badToken = await request(app).get('/api/items').set('Authorization', 'Bearer broken');
+    expect(badToken.status).toBe(401);
+  });
 });
