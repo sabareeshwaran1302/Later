@@ -269,3 +269,25 @@ export async function triggerWatchCheck(
   if (watch.paused) throw badRequest('Resume this watch before checking it.');
   return checkPage(watch.page_id, deps, { manual: true });
 }
+
+export async function listPublicPages(db: Db, userId: number): Promise<PublicPageRow[]> {
+  const result = await db.query<PublicPageRow>(
+    `SELECT p.id, p.url, p.title, p.selector, p.interval_minutes AS "intervalMinutes",
+            p.status, p.last_checked_at AS "lastCheckedAt",
+            (SELECT count(*)::int FROM watches w
+              WHERE w.page_id = p.id AND w.paused = false) AS followers,
+            li.title AS "latestNotice", li.first_seen AS "latestNoticeAt",
+            EXISTS (SELECT 1 FROM watches w2 WHERE w2.page_id = p.id AND w2.user_id = $1) AS "isFollowing"
+     FROM pages p
+     LEFT JOIN LATERAL (
+       SELECT title, first_seen FROM items
+       WHERE page_id = p.id AND removed_at IS NULL
+       ORDER BY first_seen DESC LIMIT 1
+     ) li ON true
+     WHERE EXISTS (SELECT 1 FROM watches w3 WHERE w3.page_id = p.id)
+     ORDER BY "latestNoticeAt" DESC NULLS LAST, p.created_at DESC
+     LIMIT 50`,
+    [userId],
+  );
+  return result.rows;
+}
