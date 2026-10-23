@@ -179,3 +179,27 @@ export async function createWatchFromUrl(
 
   return getWatch(deps.db, userId, watchId);
 }
+
+export async function addWatchFromPage(
+  deps: AppDeps,
+  userId: number,
+  pageId: number,
+  keywordsInput?: string,
+): Promise<WatchRow> {
+  const page = await deps.db.query<{ id: number }>('SELECT id FROM pages WHERE id = $1', [pageId]);
+  if (!page.rows[0]) throw notFound('That page is no longer listed.');
+
+  const keywords = cleanKeywordInput(keywordsInput);
+  const existing = await deps.db.query('SELECT id FROM watches WHERE user_id = $1 AND page_id = $2', [
+    userId,
+    pageId,
+  ]);
+  if (existing.rowCount) throw conflict('You already follow this page.');
+
+  const inserted = await deps.db.query<{ id: number }>(
+    'INSERT INTO watches (user_id, page_id, keywords) VALUES ($1, $2, $3) RETURNING id',
+    [userId, pageId, keywords],
+  );
+  await seedItemsForUser(deps.db, userId, pageId, keywords);
+  return getWatch(deps.db, userId, inserted.rows[0].id);
+}
