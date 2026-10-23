@@ -203,3 +203,39 @@ export async function addWatchFromPage(
   await seedItemsForUser(deps.db, userId, pageId, keywords);
   return getWatch(deps.db, userId, inserted.rows[0].id);
 }
+
+export async function updateWatch(
+  deps: AppDeps,
+  userId: number,
+  watchId: number,
+  input: { paused?: boolean; keywords?: string; intervalMinutes?: number },
+): Promise<WatchRow> {
+  const owned = await deps.db.query<{ id: number; page_id: number }>(
+    'SELECT id, page_id FROM watches WHERE id = $1 AND user_id = $2',
+    [watchId, userId],
+  );
+  const watch = owned.rows[0];
+  if (!watch) throw notFound('Watch not found.');
+
+  if (input.paused !== undefined) {
+    await deps.db.query('UPDATE watches SET paused = $2 WHERE id = $1', [watchId, input.paused]);
+  }
+
+  if (input.keywords !== undefined) {
+    const keywords = cleanKeywordInput(input.keywords);
+    await deps.db.query('UPDATE watches SET keywords = $2 WHERE id = $1', [watchId, keywords]);
+    await seedItemsForUser(deps.db, userId, watch.page_id, keywords);
+  }
+
+  if (input.intervalMinutes !== undefined) {
+    await deps.db.query(
+      `UPDATE pages
+       SET interval_minutes = $2,
+           next_check_at = LEAST(next_check_at, now() + make_interval(mins => $2))
+       WHERE id = $1`,
+      [watch.page_id, input.intervalMinutes],
+    );
+  }
+
+  return getWatch(deps.db, userId, watchId);
+}
