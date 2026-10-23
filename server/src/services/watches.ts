@@ -254,3 +254,18 @@ export async function deleteWatch(deps: AppDeps, userId: number, watchId: number
     [watch.page_id],
   );
 }
+
+export async function triggerWatchCheck(
+  deps: AppDeps,
+  userId: number,
+  watchId: number,
+): Promise<CheckResult> {
+  const owned = await deps.db.query<{ page_id: number; paused: boolean }>(
+    'SELECT page_id, paused FROM watches WHERE id = $1 AND user_id = $2',
+    [watchId, userId],
+  );
+  const watch = owned.rows[0];
+  if (!watch) throw notFound('Watch not found.');
+  if (watch.paused) throw badRequest('Resume this watch before checking it.');
+  return checkPage(watch.page_id, deps, { manual: true });
+}
