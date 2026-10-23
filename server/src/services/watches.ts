@@ -72,3 +72,19 @@ async function seedItemsForUser(db: Db, userId: number, pageId: number, keywords
   }
   return added;
 }
+
+export async function getWatch(db: Db, userId: number, watchId: number): Promise<WatchRow> {
+  const result = await db.query<WatchRow>(`${WATCH_SELECT} WHERE w.user_id = $1 AND w.id = $2`, [
+    userId,
+    watchId,
+  ]);
+  if (!result.rows[0]) throw notFound('Watch not found.');
+  return result.rows[0];
+}
+
+export async function listWatches(db: Db, userId: number): Promise<WatchRow[]> {
+  const result = await db.query<WatchRow>(`${WATCH_SELECT} WHERE w.user_id = $1 ORDER BY w.created_at DESC`, [
+    userId,
+  ]);
+  return result.rows;
+}
