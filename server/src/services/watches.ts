@@ -239,3 +239,18 @@ export async function updateWatch(
 
   return getWatch(deps.db, userId, watchId);
 }
+
+export async function deleteWatch(deps: AppDeps, userId: number, watchId: number): Promise<void> {
+  const owned = await deps.db.query<{ page_id: number }>(
+    'SELECT page_id FROM watches WHERE id = $1 AND user_id = $2',
+    [watchId, userId],
+  );
+  const watch = owned.rows[0];
+  if (!watch) throw notFound('Watch not found.');
+
+  await deps.db.query('DELETE FROM watches WHERE id = $1 AND user_id = $2', [watchId, userId]);
+  await deps.db.query(
+    'DELETE FROM pages WHERE id = $1 AND NOT EXISTS (SELECT 1 FROM watches WHERE page_id = $1)',
+    [watch.page_id],
+  );
+}
