@@ -88,3 +88,94 @@ export async function listWatches(db: Db, userId: number): Promise<WatchRow[]> {
   ]);
   return result.rows;
 }
+
+export async function createWatchFromUrl(
+  deps: AppDeps,
+  userId: number,
+  input: { url: string; selector: string; keywords?: string; intervalMinutes?: number },
+): Promise<WatchRow> {
+  let fetched;
+  try {
+    fetched = await deps.fetcher(input.url);
+  } catch (error) {
+    throw badRequest(error instanceof FetchError ? error.message : 'Could not open that page.');
+  }
+
+  let notices;
+  try {
+    notices = extractNotices(fetched.html, input.selector, fetched.finalUrl);
+  } catch {
+    throw badRequest('That section was not found on the page. Pick another list.');
+  }
+  if (notices.length === 0) {
+    throw badRequest('That section has no notices to watch. Pick another list.');
+  }
+
+  const pageTitle = getPageTitle(fetched.html) || null;
+  const keywords = cleanKeywordInput(input.keywords);
+  const interval = input.intervalMinutes ?? 60;
+  const client = await deps.db.connect();
+  let watchId = 0;
+
+  try {
+    await client.query('BEGIN');
+
+    let page = (
+      await client.query<{ id: number }>('SELECT id FROM pages WHERE url = $1 AND selector = $2 FOR UPDATE', [
+        fetched.finalUrl,
+        input.selector,
+      ])
+    ).rows[0];
+    const isNewPage = !page;
+
+    if (!page) {
+      page = (
+        await client.query<{ id: number }>(
+          `INSERT INTO pages (url, selector, title, interval_minutes, next_check_at)
+           VALUES ($1, $2, $3, $4, now() + make_interval(mins => $4))
+           RETURNING id`,
+          [fetched.finalUrl, input.selector, pageTitle, interval],
+        )
+      ).rows[0];
+    }
+
+    const existingWatch = await client.query(
+      'SELECT id FROM watches WHERE user_id = $1 AND page_id = $2',
+      [userId, page.id],
+    );
+    if (existingWatch.rowCount) {
+      throw conflict('You already follow this page.');
+    }
+
+    if (isNewPage) {
+      for (const notice of notices) {
+        await client.query(
+          `INSERT INTO items (page_id, title, link, fingerprint, deadline_hint)
+           VALUES ($1, $2, $3, $4, $5)
+           ON CONFLICT (page_id, fingerprint) DO NOTHING`,
+          [page.id, notice.title, notice.link, notice.fingerprint, notice.deadlineHint],
+        );
+      }
+    }
+
+    const watch = await client.query<{ id: number }>(
+      'INSERT INTO watches (user_id, page_id, keywords) VALUES ($1, $2, $3) RETURNING id',
+      [userId, page.id, keywords],
+    );
+    watchId = watch.rows[0].id;
+
+    await seedItemsForUser(client, userId, page.id, keywords);
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => undefined);
+    if (error instanceof HttpError) throw error;
+    if ((error as { code?: string }).code === '23505') {
+      throw conflict('You already follow this page.');
+    }
+    throw error;
+  } finally {
+    client.release();
+  }
+
+  return getWatch(deps.db, userId, watchId);
+}
