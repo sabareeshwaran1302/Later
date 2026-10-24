@@ -1,0 +1,39 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import type { AppDeps } from '../deps';
+import { badRequest } from '../lib/errors';
+import { requireAuth } from '../middleware/auth';
+import { createLimiter } from '../middleware/rateLimit';
+import {
+  addWatchFromPage,
+  createWatchFromUrl,
+  deleteWatch,
+  listWatches,
+  triggerWatchCheck,
+  updateWatch,
+} from '../services/watches';
+
+const createSchema = z
+  .object({
+    pageId: z.number().int().positive().optional(),
+    url: z.string().trim().min(4).max(2048).optional(),
+    selector: z.string().trim().min(1).max(500).optional(),
+    keywords: z.string().max(200).optional(),
+    intervalMinutes: z.number().int().min(15, 'Check at least every 15 minutes.').max(1440).optional(),
+  })
+  .refine((value) => value.pageId !== undefined || (Boolean(value.url) && Boolean(value.selector)), {
+    message: 'Choose a page and a notice list first.',
+  });
+
+const updateSchema = z.object({
+  paused: z.boolean().optional(),
+  keywords: z.string().max(200).optional(),
+  intervalMinutes: z.number().int().min(15, 'Check at least every 15 minutes.').max(1440).optional(),
+});
+
+function parseId(raw: string | string[] | undefined): number {
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  const id = Number(value);
+  if (!Number.isInteger(id) || id <= 0) throw badRequest('Invalid watch id.');
+  return id;
+}
