@@ -27,3 +27,26 @@ export function createPagesRouter(deps: AppDeps): Router {
   const router = Router();
   const { config, db } = deps;
   router.use(requireAuth(config));
+
+  const previewLimiter = createLimiter(config.rateLimitEnabled, {
+    windowMs: 10 * 60 * 1000,
+    limit: 30,
+    message: 'Too many previews. Try again in a few minutes.',
+  });
+
+  router.post('/preview', previewLimiter, async (req, res) => {
+    const input = previewSchema.parse(req.body);
+    let fetched;
+    try {
+      fetched = await deps.fetcher(input.url);
+    } catch (error) {
+      throw badRequest(error instanceof FetchError ? error.message : 'Could not open that page.');
+    }
+
+    const preview = findCandidateSections(fetched.html, fetched.finalUrl);
+    if (preview.candidates.length === 0) {
+      throw badRequest('No list of notices was found on this page. It may need JavaScript to load.');
+    }
+
+    res.json({ url: fetched.finalUrl, title: preview.title, candidates: preview.candidates });
+  });
