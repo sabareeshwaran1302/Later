@@ -50,3 +50,16 @@ export function createPagesRouter(deps: AppDeps): Router {
 
     res.json({ url: fetched.finalUrl, title: preview.title, candidates: preview.candidates });
   });
+
+  router.get('/', async (req, res) => {
+    res.json({ pages: await listPublicPages(db, req.userId!) });
+  });
+
+  router.post('/:id/follow', async (req, res) => {
+    const input = followSchema.parse(req.body ?? {});
+    const watch = await addWatchFromPage(deps, req.userId!, parseId(req.params.id), input.keywords);
+    res.status(201).json({ watch });
+  });
+
+  return router;
+}
