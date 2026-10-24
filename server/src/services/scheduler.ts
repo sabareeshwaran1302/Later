@@ -41,3 +41,35 @@ export interface WorkerLoop {
  */
 export function startWorkerLoop(deps: MonitorDeps, log: (message: string) => void = console.log): WorkerLoop {
   let busy = false;
+
+  const tick = async () => {
+    if (busy) return;
+    busy = true;
+    try {
+      const checked = await runSchedulerOnce(deps);
+      const reminders = await runReminders(deps);
+      await deliverPendingAlerts(deps);
+      if (checked.length || reminders) {
+        const ok = checked.filter((item) => item.result === 'ok').length;
+        log(`[worker] checked ${checked.length} page(s), ${ok} ok, ${reminders} reminder(s)`);
+      }
+    } catch (error) {
+      log(`[worker] tick failed: ${(error as Error).message}`);
+    } finally {
+      busy = false;
+    }
+  };
+
+  const task = cron.schedule('* * * * *', () => {
+    void tick();
+  });
+
+  void tick();
+
+  return {
+    stop() {
+      task.stop();
+    },
+    tick,
+  };
+}
