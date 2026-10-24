@@ -29,3 +29,15 @@ export async function runSchedulerOnce(
   }
   return results;
 }
+
+export interface WorkerLoop {
+  stop(): void;
+  tick(): Promise<void>;
+}
+
+/**
+ * Runs the scheduler, reminder sweep and email retries every minute.
+ * A simple guard stops two ticks from overlapping on a slow network.
+ */
+export function startWorkerLoop(deps: MonitorDeps, log: (message: string) => void = console.log): WorkerLoop {
+  let busy = false;
