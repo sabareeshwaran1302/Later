@@ -70,3 +70,8 @@ export function createWatchesRouter(deps: AppDeps): Router {
     const watch = await updateWatch(deps, req.userId!, parseId(req.params.id), input);
     res.json({ watch });
   });
+
+  router.delete('/:id', async (req, res) => {
+    await deleteWatch(deps, req.userId!, parseId(req.params.id));
+    res.status(204).end();
+  });
