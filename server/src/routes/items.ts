@@ -63,3 +63,37 @@ export function createItemsRouter(deps: AppDeps): Router {
     );
     res.json({ items: result.rows });
   });
+
+  router.patch('/:id', async (req, res) => {
+    const input = updateSchema.parse(req.body);
+    const itemId = parseId(req.params.id);
+
+    if (input.deadline !== undefined && input.deadline !== null) {
+      if (!isValidDate(input.deadline)) {
+        throw badRequest('Enter a valid date.');
+      }
+      const today = new Date().toISOString().slice(0, 10);
+      if (input.deadline < today) {
+        throw badRequest('The deadline cannot be in the past.');
+      }
+    }
+
+    const sets: string[] = [];
+    const values: unknown[] = [req.userId, itemId];
+    if (input.state !== undefined) {
+      values.push(input.state);
+      sets.push(`state = $${values.length}`);
+    }
+    if (input.deadline !== undefined) {
+      values.push(input.deadline);
+      sets.push(`deadline = $${values.length}::date`);
+    }
+    sets.push('updated_at = now()');
+
+    const updated = await db.query(
+      `UPDATE user_items SET ${sets.join(', ')}
+       WHERE user_id = $1 AND item_id = $2
+       RETURNING item_id`,
+      values,
+    );
+    if (!updated.rowCount) throw notFound('That notice is not on your board.');
