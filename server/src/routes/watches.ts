@@ -37,3 +37,17 @@ function parseId(raw: string | string[] | undefined): number {
   if (!Number.isInteger(id) || id <= 0) throw badRequest('Invalid watch id.');
   return id;
 }
+
+export function createWatchesRouter(deps: AppDeps): Router {
+  const router = Router();
+  const { db, config } = deps;
+  router.use(requireAuth(config));
+  const checkLimiter = createLimiter(config.rateLimitEnabled, {
+    windowMs: 5 * 60 * 1000,
+    limit: 15,
+    message: 'Too many manual checks. Wait a few minutes.',
+  });
+
+  router.get('/', async (req, res) => {
+    res.json({ watches: await listWatches(db, req.userId!) });
+  });
