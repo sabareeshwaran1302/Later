@@ -64,3 +64,9 @@ export function createWatchesRouter(deps: AppDeps): Router {
         });
     res.status(201).json({ watch });
   });
+
+  router.patch('/:id', async (req, res) => {
+    const input = updateSchema.parse(req.body);
+    const watch = await updateWatch(deps, req.userId!, parseId(req.params.id), input);
+    res.json({ watch });
+  });
