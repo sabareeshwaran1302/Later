@@ -75,3 +75,11 @@ export function createWatchesRouter(deps: AppDeps): Router {
     await deleteWatch(deps, req.userId!, parseId(req.params.id));
     res.status(204).end();
   });
+
+  router.post('/:id/check', checkLimiter, async (req, res) => {
+    const result = await triggerWatchCheck(deps, req.userId!, parseId(req.params.id));
+    res.json({ result });
+  });
+
+  return router;
+}
