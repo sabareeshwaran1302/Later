@@ -51,3 +51,16 @@ export function createWatchesRouter(deps: AppDeps): Router {
   router.get('/', async (req, res) => {
     res.json({ watches: await listWatches(db, req.userId!) });
   });
+
+  router.post('/', async (req, res) => {
+    const input = createSchema.parse(req.body);
+    const watch = input.pageId
+      ? await addWatchFromPage(deps, req.userId!, input.pageId, input.keywords)
+      : await createWatchFromUrl(deps, req.userId!, {
+          url: input.url!,
+          selector: input.selector!,
+          keywords: input.keywords,
+          intervalMinutes: input.intervalMinutes,
+        });
+    res.status(201).json({ watch });
+  });
