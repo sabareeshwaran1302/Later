@@ -34,3 +34,32 @@ function isValidDate(value: string): boolean {
     date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
   );
 }
+
+function parseId(raw: string | string[] | undefined): number {
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  const id = Number(value);
+  if (!Number.isInteger(id) || id <= 0) throw badRequest('Invalid notice id.');
+  return id;
+}
+
+export function createItemsRouter(deps: AppDeps): Router {
+  const router = Router();
+  const { db, config } = deps;
+  router.use(requireAuth(config));
+
+  router.get('/', async (req, res) => {
+    const state = req.query.state ? stateSchema.parse(req.query.state) : null;
+    const keyword = typeof req.query.keyword === 'string' ? req.query.keyword.trim().slice(0, 100) : '';
+    const keywordParam = keyword || null;
+
+    const result = await db.query(
+      `${ITEM_SELECT}
+       WHERE ui.user_id = $1
+         AND ($2::text IS NULL OR ui.state = $2)
+         AND ($3::text IS NULL OR i.title ILIKE '%' || $3 || '%' OR i.link ILIKE '%' || $3 || '%')
+       ORDER BY (ui.state = 'new') DESC, i.removed_at NULLS FIRST, ui.deadline NULLS LAST,
+                i.first_seen DESC`,
+      [req.userId, state, keywordParam],
+    );
+    res.json({ items: result.rows });
+  });
