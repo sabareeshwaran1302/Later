@@ -58,3 +58,28 @@ export function createApp(deps: AppDeps): express.Express {
       next();
     });
   }
+
+  app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    if (res.headersSent) return;
+
+    if (error instanceof HttpError) {
+      res.status(error.status).json({ error: error.message });
+      return;
+    }
+    if (error instanceof ZodError) {
+      res.status(400).json({ error: error.issues[0]?.message || 'Check the details and try again.' });
+      return;
+    }
+    if ((error as { type?: string }).type === 'entity.parse.failed') {
+      res.status(400).json({ error: 'The request body is not valid JSON.' });
+      return;
+    }
+
+    if (deps.config.env !== 'test') {
+      console.error('[api] unhandled error:', error);
+    }
+    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
+  });
+
+  return app;
+}
