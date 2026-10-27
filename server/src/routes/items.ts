@@ -97,3 +97,13 @@ export function createItemsRouter(deps: AppDeps): Router {
       values,
     );
     if (!updated.rowCount) throw notFound('That notice is not on your board.');
+
+    const result = await db.query(`${ITEM_SELECT} WHERE ui.user_id = $1 AND ui.item_id = $2`, [
+      req.userId,
+      itemId,
+    ]);
+    res.json({ item: result.rows[0] });
+  });
+
+  return router;
+}
