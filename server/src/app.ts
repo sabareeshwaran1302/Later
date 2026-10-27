@@ -37,3 +37,12 @@ export function createApp(deps: AppDeps): express.Express {
   app.use('/api/watches', createWatchesRouter(deps));
   app.use('/api/items', createItemsRouter(deps));
   app.use('/api/stream', createStreamRouter(deps));
+
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'Not found.' });
+  });
+
+  const demoDir = path.resolve(here, '../../demo');
+  if (fs.existsSync(demoDir)) {
+    app.use('/demo', express.static(demoDir));
+  }
