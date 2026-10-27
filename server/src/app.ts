@@ -26,3 +26,14 @@ export function createApp(deps: AppDeps): express.Express {
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     next();
   });
+
+  app.get('/api/health', (_req, res) => {
+    res.json({ ok: true });
+  });
+
+  app.use('/api/auth', createAuthRouter(deps));
+  app.use('/api/settings', createSettingsRouter(deps));
+  app.use('/api/pages', createPagesRouter(deps));
+  app.use('/api/watches', createWatchesRouter(deps));
+  app.use('/api/items', createItemsRouter(deps));
+  app.use('/api/stream', createStreamRouter(deps));
