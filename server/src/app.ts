@@ -46,3 +46,15 @@ export function createApp(deps: AppDeps): express.Express {
   if (fs.existsSync(demoDir)) {
     app.use('/demo', express.static(demoDir));
   }
+
+  const webDist = path.resolve(here, '../../web/dist');
+  if (fs.existsSync(path.join(webDist, 'index.html'))) {
+    app.use(express.static(webDist));
+    app.use((req, res, next) => {
+      if (req.method === 'GET' && !req.path.startsWith('/api')) {
+        res.sendFile(path.join(webDist, 'index.html'));
+        return;
+      }
+      next();
+    });
+  }
