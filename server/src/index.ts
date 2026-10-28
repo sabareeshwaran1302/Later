@@ -36,3 +36,16 @@ async function main() {
   } else {
     console.log('Background checks are off. Start the worker with: npm run dev:worker');
   }
+
+  let closing = false;
+  const shutdown = async () => {
+    if (closing) return;
+    closing = true;
+    worker?.stop();
+    await hub.stop();
+    server.close(async () => {
+      await pool.end().catch(() => undefined);
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(0), 5000).unref();
+  };
