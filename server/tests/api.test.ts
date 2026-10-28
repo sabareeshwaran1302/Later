@@ -67,4 +67,16 @@ describe('preview and watch creation', () => {
     expect(response.body.candidates[0].count).toBe(3);
     expect(response.body.url).toBe(server.url);
   });
+
+  it('rejects a local page when private hosts are not allowed', async () => {
+    const { app } = makeApp(false);
+    const token = await register(app);
+    const response = await request(app)
+      .post('/api/pages/preview')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ url: server.url });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error).toMatch(/not public/i);
+  });
 });
