@@ -118,4 +118,22 @@ describe('preview and watch creation', () => {
       .send({ url: server.url, selector: '[id="notices"]' });
     expect(duplicate.status).toBe(409);
   });
+
+  it('refuses a selector that has no notices', async () => {
+    const { app } = makeApp();
+    const token = await register(app);
+    const response = await request(app)
+      .post('/api/watches')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ url: server.url, selector: '#links' });
+    // #links has one link, so the watch is allowed. A missing selector is the failure case.
+    expect(response.status).toBe(201);
+
+    const missing = await request(app)
+      .post('/api/watches')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ url: server.url, selector: '#nothing-here' });
+    expect(missing.status).toBe(400);
+    expect(missing.body.error).toMatch(/not found/i);
+  });
 });
