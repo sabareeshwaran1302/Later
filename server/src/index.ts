@@ -23,3 +23,16 @@ async function main() {
     fetcher: createFetcher(config),
     hub,
   };
+
+  const app = createApp(deps);
+  const server = app.listen(config.port, config.host, () => {
+    console.log(`Later is listening on http://${config.host}:${config.port}`);
+  });
+
+  let worker: WorkerLoop | null = null;
+  if (config.runWorker) {
+    worker = startWorkerLoop(deps);
+    console.log('Background checks are running in this process.');
+  } else {
+    console.log('Background checks are off. Start the worker with: npm run dev:worker');
+  }
