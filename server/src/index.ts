@@ -49,3 +49,12 @@ async function main() {
     });
     setTimeout(() => process.exit(0), 5000).unref();
   };
+
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
+}
+
+main().catch((error) => {
+  console.error('Could not start the server:', (error as Error).message);
+  process.exit(1);
+});
