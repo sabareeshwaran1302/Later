@@ -1,0 +1,70 @@
+import request from 'supertest';
+import type { Pool } from 'pg';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { createApp } from '../src/app';
+import { createFetcher } from '../src/services/safeFetch';
+import {
+  BASE_NOTICES,
+  createFakeMailer,
+  noticeHtml,
+  resetDb,
+  setupDb,
+  startNoticeServer,
+  testConfig,
+  type TestNoticeServer,
+} from './helpers';
+
+let pool: Pool;
+let server: TestNoticeServer;
+
+function makeApp(allowPrivateHosts = true) {
+  const config = testConfig({ allowPrivateHosts });
+  const mailer = createFakeMailer();
+  const app = createApp({ db: pool, config, mailer, fetcher: createFetcher(config) });
+  return { app, mailer };
+}
+
+async function register(app: ReturnType<typeof makeApp>['app'], email = 'student@college.test') {
+  const response = await request(app)
+    .post('/api/auth/register')
+    .send({ name: 'Test Student', email, password: 'strongpass1' });
+  return response.body.token as string;
+}
+
+function futureDate(days: number): string {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+beforeAll(async () => {
+  pool = await setupDb();
+  server = await startNoticeServer(noticeHtml(BASE_NOTICES));
+});
+
+afterAll(async () => {
+  await server.close();
+  await pool.end();
+});
+
+beforeEach(async () => {
+  await resetDb(pool);
+  server.setHtml(noticeHtml(BASE_NOTICES));
+});
+
+describe('preview and watch creation', () => {
+  it('previews candidate notice lists for a public page', async () => {
+    const { app } = makeApp();
+    const token = await register(app);
+    const response = await request(app)
+      .post('/api/pages/preview')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ url: server.url });
+
+    expect(response.status).toBe(200);
+    expect(response.body.title).toBe('Test College Notices');
+    expect(response.body.candidates[0].selector).toBe('[id="notices"]');
+    expect(response.body.candidates[0].count).toBe(3);
+    expect(response.body.url).toBe(server.url);
+  });
+});
