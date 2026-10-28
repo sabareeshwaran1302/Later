@@ -79,4 +79,43 @@ describe('preview and watch creation', () => {
     expect(response.status).toBe(400);
     expect(response.body.error).toMatch(/not public/i);
   });
+
+  it('creates a watch from a selector and seeds notices with keyword filtering', async () => {
+    const { app } = makeApp();
+    const token = await register(app);
+    const created = await request(app)
+      .post('/api/watches')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        url: server.url,
+        selector: '[id="notices"]',
+        keywords: 'scholarship',
+        intervalMinutes: 30,
+      });
+
+    expect(created.status).toBe(201);
+    expect(created.body.watch).toMatchObject({
+      url: server.url,
+      selector: '[id="notices"]',
+      keywords: 'scholarship',
+      intervalMinutes: 30,
+      itemCount: 3,
+      newCount: 1,
+      status: 'active',
+      paused: false,
+    });
+
+    const items = await request(app).get('/api/items').set('Authorization', `Bearer ${token}`);
+    expect(items.status).toBe(200);
+    expect(items.body.items).toHaveLength(1);
+    expect(items.body.items[0].title).toContain('National Scholarship');
+    expect(items.body.items[0].deadlineHint).toBe('2027-01-15');
+    expect(items.body.items[0].state).toBe('new');
+
+    const duplicate = await request(app)
+      .post('/api/watches')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ url: server.url, selector: '[id="notices"]' });
+    expect(duplicate.status).toBe(409);
+  });
 });
