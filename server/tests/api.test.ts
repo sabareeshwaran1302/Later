@@ -137,3 +137,45 @@ describe('preview and watch creation', () => {
     expect(missing.body.error).toMatch(/not found/i);
   });
 });
+
+describe('manual check, alerts and board', () => {
+  it('sends one email for a new notice and none on the next check', async () => {
+    const { app, mailer } = makeApp();
+    const token = await register(app);
+    const created = await request(app)
+      .post('/api/watches')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ url: server.url, selector: '[id="notices"]', keywords: 'scholarship' });
+    const watchId = created.body.watch.id;
+
+    server.setHtml(
+      noticeHtml([
+        ...BASE_NOTICES,
+        {
+          title: 'Scholarship for girls 2027',
+          href: 'https://college.test/notices/scholarship-girls',
+          extra: 'Last date: 10/02/2027',
+        },
+        { title: 'Sports meet trials', href: 'https://college.test/notices/sports' },
+      ]),
+    );
+
+    const check = await request(app)
+      .post(`/api/watches/${watchId}/check`)
+      .set('Authorization', `Bearer ${token}`);
+    expect(check.status).toBe(200);
+    expect(check.body.result).toMatchObject({ result: 'ok', itemsFound: 5, added: 2, alerts: 1 });
+    expect(mailer.messages).toHaveLength(1);
+    expect(mailer.messages[0].to).toBe('student@college.test');
+    expect(mailer.messages[0].subject).toBe('New notice: Scholarship for girls 2027');
+
+    const items = await request(app).get('/api/items').set('Authorization', `Bearer ${token}`);
+    expect(items.body.items).toHaveLength(2);
+
+    const second = await request(app)
+      .post(`/api/watches/${watchId}/check`)
+      .set('Authorization', `Bearer ${token}`);
+    expect(second.body.result).toMatchObject({ result: 'ok', added: 0, alerts: 0 });
+    expect(mailer.messages).toHaveLength(1);
+  });
+});
