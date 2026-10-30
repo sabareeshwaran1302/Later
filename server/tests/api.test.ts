@@ -261,3 +261,44 @@ describe('manual check, alerts and board', () => {
     expect(publicPages.body.pages).toHaveLength(0);
   });
 });
+
+describe('public pages', () => {
+  it('lets a second student follow a shared page and seeds existing notices', async () => {
+    const { app } = makeApp();
+    const tokenOne = await register(app, 'one@college.test');
+    const tokenTwo = await register(app, 'two@college.test');
+
+    await request(app)
+      .post('/api/watches')
+      .set('Authorization', `Bearer ${tokenOne}`)
+      .send({ url: server.url, selector: '[id="notices"]', keywords: 'scholarship' });
+
+    const before = await request(app).get('/api/pages').set('Authorization', `Bearer ${tokenTwo}`);
+    expect(before.body.pages).toHaveLength(1);
+    expect(before.body.pages[0]).toMatchObject({
+      followers: 1,
+      isFollowing: false,
+    });
+    expect(before.body.pages[0].latestNotice).toBeTruthy();
+    const pageId = before.body.pages[0].id;
+
+    const follow = await request(app)
+      .post(`/api/pages/${pageId}/follow`)
+      .set('Authorization', `Bearer ${tokenTwo}`)
+      .send({});
+    expect(follow.status).toBe(201);
+    expect(follow.body.watch.pageId).toBe(pageId);
+
+    const items = await request(app).get('/api/items').set('Authorization', `Bearer ${tokenTwo}`);
+    expect(items.body.items).toHaveLength(3);
+
+    const after = await request(app).get('/api/pages').set('Authorization', `Bearer ${tokenTwo}`);
+    expect(after.body.pages[0]).toMatchObject({ followers: 2, isFollowing: true });
+
+    const again = await request(app)
+      .post(`/api/pages/${pageId}/follow`)
+      .set('Authorization', `Bearer ${tokenTwo}`)
+      .send({});
+    expect(again.status).toBe(409);
+  });
+});
