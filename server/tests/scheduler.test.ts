@@ -57,4 +57,10 @@ describe('scheduler', () => {
     ]);
     expect(pausedPage.rows[0].last_checked_at).toBeNull();
   });
+
+  it('returns an empty list when nothing is due', async () => {
+    const deps = makeDeps();
+    const results = await runSchedulerOnce(deps);
+    expect(results).toEqual([]);
+  });
 });
