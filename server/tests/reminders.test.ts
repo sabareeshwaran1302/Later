@@ -67,4 +67,37 @@ describe('deadline reminders', () => {
     expect(mailer.messages).toHaveLength(2);
     expect(watch.pageId).toBeGreaterThan(0);
   });
+
+  it('does not email a follower who turned email alerts off', async () => {
+    const one = await createUser(pool, 'one@college.test');
+    const two = await createUser(pool, 'two@college.test');
+    const deps = makeDeps();
+    const watch = await createWatchFromUrl(deps, one.id, { url: PAGE_URL, selector: '#notices' });
+    await addWatchFromPage(deps, two.id, watch.pageId);
+    await pool.query('UPDATE users SET email_alerts = false WHERE id = $1', [two.id]);
+
+    const item = (await pool.query<{ id: number }>('SELECT id FROM items ORDER BY id LIMIT 1')).rows[0];
+    await pool.query(
+      "UPDATE user_items SET deadline = CURRENT_DATE + 7, state = 'saved' WHERE item_id = $1",
+      [item.id],
+    );
+
+    const created = await runReminders(deps);
+    expect(created).toBe(2);
+    expect(mailer.messages).toHaveLength(1);
+    expect(mailer.messages[0].to).toBe('one@college.test');
+
+    const quiet = await pool.query(
+      'SELECT sent_at FROM alerts WHERE user_id = $1',
+      [two.id],
+    );
+    expect(quiet.rows[0].sent_at).toBeNull();
+
+    // Turning email back on lets the next sweep send the waiting reminder.
+    await pool.query('UPDATE users SET email_alerts = true WHERE id = $1', [two.id]);
+    const { deliverPendingAlerts } = await import('../src/services/alerts');
+    const sent = await deliverPendingAlerts(deps);
+    expect(sent).toBe(1);
+    expect(mailer.messages.map((message) => message.to)).toContain('two@college.test');
+  });
 });
