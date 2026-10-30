@@ -178,4 +178,48 @@ describe('manual check, alerts and board', () => {
     expect(second.body.result).toMatchObject({ result: 'ok', added: 0, alerts: 0 });
     expect(mailer.messages).toHaveLength(1);
   });
+
+  it('updates state and deadline on a notice and validates the date', async () => {
+    const { app } = makeApp();
+    const token = await register(app);
+    await request(app)
+      .post('/api/watches')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ url: server.url, selector: '[id="notices"]' });
+    const items = await request(app).get('/api/items').set('Authorization', `Bearer ${token}`);
+    const itemId = items.body.items[0].id;
+
+    const deadline = futureDate(10);
+    const saved = await request(app)
+      .patch(`/api/items/${itemId}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ state: 'saved', deadline });
+    expect(saved.status).toBe(200);
+    expect(saved.body.item.state).toBe('saved');
+    expect(saved.body.item.deadline).toBe(deadline);
+
+    const onlySaved = await request(app)
+      .get('/api/items?state=saved')
+      .set('Authorization', `Bearer ${token}`);
+    expect(onlySaved.body.items).toHaveLength(1);
+
+    const past = await request(app)
+      .patch(`/api/items/${itemId}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ deadline: '2020-01-01' });
+    expect(past.status).toBe(400);
+    expect(past.body.error).toMatch(/past/i);
+
+    const badDate = await request(app)
+      .patch(`/api/items/${itemId}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ deadline: '2027-02-31' });
+    expect(badDate.status).toBe(400);
+
+    const cleared = await request(app)
+      .patch(`/api/items/${itemId}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ deadline: null });
+    expect(cleared.body.item.deadline).toBeNull();
+  });
 });
