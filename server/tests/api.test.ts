@@ -222,4 +222,42 @@ describe('manual check, alerts and board', () => {
       .send({ deadline: null });
     expect(cleared.body.item.deadline).toBeNull();
   });
+
+  it('pauses, resumes and deletes a watch', async () => {
+    const { app } = makeApp();
+    const token = await register(app);
+    const created = await request(app)
+      .post('/api/watches')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ url: server.url, selector: '[id="notices"]' });
+    const watchId = created.body.watch.id;
+
+    const paused = await request(app)
+      .patch(`/api/watches/${watchId}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ paused: true });
+    expect(paused.body.watch.paused).toBe(true);
+
+    const blocked = await request(app)
+      .post(`/api/watches/${watchId}/check`)
+      .set('Authorization', `Bearer ${token}`);
+    expect(blocked.status).toBe(400);
+    expect(blocked.body.error).toMatch(/resume/i);
+
+    const resumed = await request(app)
+      .patch(`/api/watches/${watchId}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ paused: false });
+    expect(resumed.body.watch.paused).toBe(false);
+
+    const removed = await request(app)
+      .delete(`/api/watches/${watchId}`)
+      .set('Authorization', `Bearer ${token}`);
+    expect(removed.status).toBe(204);
+
+    const watches = await request(app).get('/api/watches').set('Authorization', `Bearer ${token}`);
+    expect(watches.body.watches).toHaveLength(0);
+    const publicPages = await request(app).get('/api/pages').set('Authorization', `Bearer ${token}`);
+    expect(publicPages.body.pages).toHaveLength(0);
+  });
 });
