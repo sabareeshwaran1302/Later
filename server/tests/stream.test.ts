@@ -96,4 +96,9 @@ describe('live updates', () => {
     controller.abort();
     await reader.cancel().catch(() => undefined);
   });
+
+  it('refuses a stream request without a valid token', async () => {
+    const response = await fetch(`${baseUrl}/api/stream?token=bad`);
+    expect(response.status).toBe(401);
+  });
 });
