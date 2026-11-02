@@ -40,3 +40,29 @@ export function deadlineLabel(value: string): string {
   if (days === -1) return 'closed yesterday';
   return `closed ${Math.abs(days)} days ago`;
 }
+
+export function timeAgo(value: string | null | undefined): string {
+  if (!value) return 'never';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'never';
+  const seconds = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
+  if (seconds < 45) return 'just now';
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} hr${hours === 1 ? '' : 's'} ago`;
+  const days = Math.floor(hours / 24);
+  if (days === 1) return 'yesterday';
+  if (days < 14) return `${days} days ago`;
+  return DATE_FORMAT.format(date);
+}
+
+export function shortDateTime(value: string | null | undefined): string {
+  if (!value) return 'not checked yet';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'not checked yet';
+  return `${SHORT_FORMAT.format(date)}, ${date.toLocaleTimeString('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+  })}`;
+}
