@@ -33,3 +33,21 @@ export interface Watch {
   newCount: number;
   lastError: string | null;
 }
+
+export type ItemState = 'new' | 'saved' | 'applied' | 'ignored';
+
+export interface NoticeItem {
+  id: number;
+  title: string;
+  link: string;
+  pageId: number;
+  pageTitle: string | null;
+  pageUrl: string;
+  selector: string;
+  state: ItemState;
+  deadline: string | null;
+  deadlineHint: string | null;
+  firstSeen: string;
+  lastSeen: string;
+  removedAt: string | null;
+}
