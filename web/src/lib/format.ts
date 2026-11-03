@@ -66,3 +66,29 @@ export function shortDateTime(value: string | null | undefined): string {
     minute: '2-digit',
   })}`;
 }
+
+export function friendlyUrl(value: string): string {
+  try {
+    const url = new URL(value);
+    return `${url.hostname}${url.pathname === '/' ? '' : url.pathname}`;
+  } catch {
+    return value;
+  }
+}
+
+export function formatFrequency(minutes: number): string {
+  if (minutes === 60) return 'Every hour';
+  if (minutes === 1440) return 'Once a day';
+  if (minutes === 720) return 'Every 12 hours';
+  if (minutes === 180) return 'Every 3 hours';
+  if (minutes < 60) return `Every ${minutes} min`;
+  const hours = minutes / 60;
+  return `Every ${hours} hours`;
+}
+
+export function todayInputDate(): string {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${now.getFullYear()}-${month}-${day}`;
+}
