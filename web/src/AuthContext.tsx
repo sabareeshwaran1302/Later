@@ -21,3 +21,32 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    const token = getToken();
+    if (!token) {
+      setLoading(false);
+      return;
+    }
+    api<{ user: User }>('/auth/me')
+      .then((response) => {
+        if (active) setUser(response.user);
+      })
+      .catch(() => {
+        if (active) setUser(null);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const onUnauthorized = () => setUser(null);
+    window.addEventListener('later:unauthorized', onUnauthorized);
+    return () => window.removeEventListener('later:unauthorized', onUnauthorized);
+  }, []);
+
