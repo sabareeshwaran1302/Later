@@ -50,3 +50,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('later:unauthorized', onUnauthorized);
   }, []);
 
+  const login = useCallback(async (email: string, password: string) => {
+    const response = await api<AuthResponse>('/auth/login', {
+      method: 'POST',
+      body: { email, password },
+      token: null,
+    });
+    setToken(response.token);
+    setUser(response.user);
+  }, []);
+
+  const register = useCallback(async (name: string, email: string, password: string) => {
+    const response = await api<AuthResponse>('/auth/register', {
+      method: 'POST',
+      body: { name, email, password },
+      token: null,
+    });
+    setToken(response.token);
+    setUser(response.user);
+  }, []);
+
+  const logout = useCallback(() => {
+    setToken(null);
+    setUser(null);
+  }, []);
