@@ -22,4 +22,15 @@ before the last date.
 - Server-Sent Events for live updates
 - Nodemailer for email
 
-Backend work in progress.
+## Local setup
+
+```bash
+npm install
+cp .env.example .env
+docker compose up -d
+npm run migrate
+npm run dev
+```
+
+The API starts on port 4000 and the dashboard on port 5173. More notes will be
+added as the dashboard is finished.
