@@ -41,3 +41,33 @@ export default function AuthShell({ eyebrow, title, subtitle, children, footer }
               missing one too many application windows.
             </p>
           </div>
+
+          <ol className="relative mt-12 space-y-6">
+            {STEPS.map(([number, heading, text]) => (
+              <li key={number} className="flex gap-4">
+                <span className="mt-0.5 font-mono text-xs text-[#e9865e]">{number}</span>
+                <div>
+                  <p className="text-sm font-semibold text-paper">{heading}</p>
+                  <p className="mt-1 max-w-sm text-xs leading-relaxed text-paper/60">{text}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+
+          <p className="relative mt-12 text-xs text-paper/40">Open source · MIT licence</p>
+        </aside>
+
+        <section className="p-7 sm:p-10">
+          <div className="mb-8 lg:hidden">
+            <Brand to="/login" />
+          </div>
+          <p className="eyebrow">{eyebrow}</p>
+          <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-ink">{title}</h1>
+          <p className="mt-2 text-sm leading-relaxed text-muted">{subtitle}</p>
+          <div className="mt-7">{children}</div>
+          <div className="mt-7 border-t border-line pt-5 text-sm text-muted">{footer}</div>
+        </section>
+      </div>
+    </div>
+  );
+}
