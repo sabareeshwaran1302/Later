@@ -26,3 +26,61 @@ export default function LoginPage() {
       setBusy(false);
     }
   }
+
+  return (
+    <AuthShell
+      eyebrow="Welcome back"
+      title="Log in to Later"
+      subtitle="Your watches, saved notices and deadlines are waiting."
+      footer={
+        <>
+          New here?{' '}
+          <Link to="/register" className="font-medium text-accent hover:underline">
+            Create an account
+          </Link>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {error && (
+          <p className="rounded-xl border border-[#e8c3b9] bg-rose-soft px-4 py-3 text-sm text-accent-dark">
+            {error}
+          </p>
+        )}
+        <div>
+          <label className="label" htmlFor="login-email">
+            Email
+          </label>
+          <input
+            id="login-email"
+            type="email"
+            required
+            autoComplete="email"
+            className="input"
+            placeholder="you@college.edu"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+          />
+        </div>
+        <div>
+          <label className="label" htmlFor="login-password">
+            Password
+          </label>
+          <input
+            id="login-password"
+            type="password"
+            required
+            autoComplete="current-password"
+            className="input"
+            placeholder="Your password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+          />
+        </div>
+        <button type="submit" className="btn-primary w-full" disabled={busy}>
+          {busy ? 'Logging in...' : 'Log in'}
+        </button>
+      </form>
+    </AuthShell>
+  );
+}
