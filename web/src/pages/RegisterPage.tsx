@@ -27,3 +27,39 @@ export default function RegisterPage() {
       setBusy(false);
     }
   }
+
+  return (
+    <AuthShell
+      eyebrow="Create an account"
+      title="Start watching notice pages"
+      subtitle="Free, and you can pause or delete a watch at any time."
+      footer={
+        <>
+          Already have an account?{' '}
+          <Link to="/login" className="font-medium text-accent hover:underline">
+            Log in
+          </Link>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {error && (
+          <p className="rounded-xl border border-[#e8c3b9] bg-rose-soft px-4 py-3 text-sm text-accent-dark">
+            {error}
+          </p>
+        )}
+        <div>
+          <label className="label" htmlFor="register-name">
+            Name
+          </label>
+          <input
+            id="register-name"
+            type="text"
+            required
+            minLength={2}
+            autoComplete="name"
+            className="input"
+            placeholder="Your name"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
