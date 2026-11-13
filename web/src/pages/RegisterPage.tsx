@@ -63,3 +63,43 @@ export default function RegisterPage() {
             value={name}
             onChange={(event) => setName(event.target.value)}
           />
+        </div>
+        <div>
+          <label className="label" htmlFor="register-email">
+            Email
+          </label>
+          <input
+            id="register-email"
+            type="email"
+            required
+            autoComplete="email"
+            className="input"
+            placeholder="you@college.edu"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+          />
+          <p className="mt-1.5 text-xs text-muted">Alerts and reminders are sent to this address.</p>
+        </div>
+        <div>
+          <label className="label" htmlFor="register-password">
+            Password
+          </label>
+          <input
+            id="register-password"
+            type="password"
+            required
+            minLength={8}
+            autoComplete="new-password"
+            className="input"
+            placeholder="At least 8 characters"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+          />
+        </div>
+        <button type="submit" className="btn-primary w-full" disabled={busy}>
+          {busy ? 'Creating account...' : 'Create account'}
+        </button>
+      </form>
+    </AuthShell>
+  );
+}
