@@ -60,3 +60,33 @@ export default function Layout() {
       refresh();
     };
     const onWatch = () => refresh();
+
+    source.addEventListener('notice', onNotice as EventListener);
+    source.addEventListener('removed', onRemoved);
+    source.addEventListener('reminder', onReminder as EventListener);
+    source.addEventListener('watch', onWatch);
+
+    return () => {
+      source.removeEventListener('notice', onNotice as EventListener);
+      source.removeEventListener('removed', onRemoved);
+      source.removeEventListener('reminder', onReminder as EventListener);
+      source.removeEventListener('watch', onWatch);
+      source.close();
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimer.current) window.clearTimeout(toastTimer.current);
+    };
+  }, []);
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login', { replace: true });
+  };
+
+  const linkClass = ({ isActive }: { isActive: boolean }) =>
+    `whitespace-nowrap rounded-full px-3 py-1.5 text-sm transition-colors ${
+      isActive ? 'bg-ink text-paper' : 'text-muted hover:bg-line/60 hover:text-ink'
+    }`;
