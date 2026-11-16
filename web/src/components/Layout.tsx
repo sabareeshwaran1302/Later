@@ -90,3 +90,60 @@ export default function Layout() {
     `whitespace-nowrap rounded-full px-3 py-1.5 text-sm transition-colors ${
       isActive ? 'bg-ink text-paper' : 'text-muted hover:bg-line/60 hover:text-ink'
     }`;
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      <header className="sticky top-0 z-20 border-b border-line bg-paper/90 backdrop-blur">
+        <div className="mx-auto w-full max-w-5xl px-4 sm:px-6">
+          <div className="flex h-16 items-center justify-between gap-4">
+            <Brand to="/" />
+            <div className="flex items-center gap-3 text-sm">
+              <span className="hidden max-w-[180px] truncate text-muted sm:inline">{user?.name}</span>
+              <button type="button" onClick={handleLogout} className="btn-quiet">
+                Log out
+              </button>
+            </div>
+          </div>
+          <nav className="-mt-1 flex gap-1 overflow-x-auto pb-2" aria-label="Main">
+            {LINKS.map((link) => (
+              <NavLink key={link.to} to={link.to} end={link.end} className={linkClass}>
+                {link.label}
+              </NavLink>
+            ))}
+          </nav>
+        </div>
+      </header>
+
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
+        <Outlet context={{ refreshKey, refresh } satisfies LayoutContext} />
+      </main>
+
+      <footer className="border-t border-line">
+        <div className="mx-auto flex w-full max-w-5xl flex-col gap-1 px-4 py-5 text-xs text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <p>Later watches public notice pages only. Never share a portal password.</p>
+          <p>Checks run on a schedule, not instantly.</p>
+        </div>
+      </footer>
+
+      {toast && (
+        <div className="fixed bottom-5 left-1/2 z-30 w-[calc(100%-2rem)] max-w-md -translate-x-1/2">
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-ink/10 bg-ink px-4 py-3 text-sm text-paper shadow-xl">
+            <span className="min-w-0 truncate">{toast.text}</span>
+            {toast.link && (
+              <button
+                type="button"
+                onClick={() => {
+                  setToast(null);
+                  navigate(toast.link!);
+                }}
+                className="shrink-0 rounded-full bg-paper/15 px-3 py-1 text-xs font-medium text-paper hover:bg-paper/25"
+              >
+                View
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
