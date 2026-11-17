@@ -74,3 +74,37 @@ export default function HomePage() {
           {error}
         </p>
       )}
+
+      <section className="grid gap-4 sm:grid-cols-2">
+        <div className="card p-5">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">New notices</p>
+          <p className="mt-2 font-display text-4xl font-bold">{loading ? '–' : newItems.length}</p>
+          <p className="mt-1 text-sm text-muted">
+            {newItems.length === 0
+              ? 'Nothing new on your watched pages.'
+              : 'Click a title to open the notice. Save the useful ones.'}
+          </p>
+        </div>
+        <div className="card p-5">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
+            Closing in 7 days
+          </p>
+          <p className="mt-2 font-display text-4xl font-bold">{loading ? '–' : thisWeek}</p>
+          <p className="mt-1 text-sm text-muted">
+            {closing.length === 0
+              ? 'Confirm a last date on the board to set reminders.'
+              : `${closing.length} deadline${closing.length === 1 ? '' : 's'} on your board.`}
+          </p>
+        </div>
+      </section>
+
+      <section>
+        <div className="mb-4 flex items-end justify-between gap-4">
+          <div>
+            <h2 className="font-display text-2xl font-bold tracking-tight">New notices</h2>
+            <p className="mt-1 text-sm text-muted">Arrived on pages you follow.</p>
+          </div>
+          <Link to="/board?state=new" className="text-sm font-medium text-accent hover:underline">
+            Open board
+          </Link>
+        </div>
