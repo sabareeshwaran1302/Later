@@ -29,3 +29,48 @@ export default function HomePage() {
   useEffect(() => {
     void load();
   }, [load, refreshKey]);
+
+  const active = items.filter((item) => !item.removedAt);
+  const newItems = active.filter((item) => item.state === 'new');
+  const closing = active
+    .filter(
+      (item) =>
+        item.deadline &&
+        (item.state === 'new' || item.state === 'saved') &&
+        daysUntil(item.deadline) >= 0,
+    )
+    .sort((a, b) => (a.deadline || '').localeCompare(b.deadline || ''));
+  const thisWeek = closing.filter((item) => daysUntil(item.deadline || '') <= 7).length;
+  const firstName = user?.name.split(' ')[0] || 'there';
+  const today = new Date().toLocaleDateString('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
+
+  const handleChanged = (updated: NoticeItem) => {
+    setItems((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+  };
+
+  return (
+    <div className="space-y-8">
+      <section className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="eyebrow">{today}</p>
+          <h1 className="mt-2 font-display text-3xl font-bold tracking-tight sm:text-4xl">
+            Hello, {firstName}.
+          </h1>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">
+            Here are the notices that arrived since your last look, and the ones closing soon.
+          </p>
+        </div>
+        <Link to="/add" className="btn-accent w-fit">
+          Add a watch
+        </Link>
+      </section>
+
+      {error && (
+        <p className="rounded-xl border border-[#e8c3b9] bg-rose-soft px-4 py-3 text-sm text-accent-dark">
+          {error}
+        </p>
+      )}
