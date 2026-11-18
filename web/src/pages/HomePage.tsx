@@ -108,3 +108,70 @@ export default function HomePage() {
             Open board
           </Link>
         </div>
+
+        {loading ? (
+          <div className="space-y-3">
+            <div className="card h-36 animate-pulse bg-card/60" />
+            <div className="card h-36 animate-pulse bg-card/60" />
+          </div>
+        ) : newItems.length === 0 ? (
+          <div className="card p-8 text-center">
+            <p className="font-display text-xl">No new notices right now.</p>
+            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">
+              {items.length === 0
+                ? 'Add a notice page once. After that, Later checks it on a schedule and tells you when a new link appears.'
+                : 'You are up to date. New notices will appear here on their own.'}
+            </p>
+            {items.length === 0 && (
+              <Link to="/add" className="btn-primary mt-5">
+                Add your first watch
+              </Link>
+            )}
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {newItems.map((item) => (
+              <ItemCard key={item.id} item={item} variant="home" onChanged={handleChanged} />
+            ))}
+          </div>
+        )}
+      </section>
+
+      {closing.length > 0 && (
+        <section>
+          <div className="mb-4 flex items-end justify-between gap-4">
+            <div>
+              <h2 className="font-display text-2xl font-bold tracking-tight">Closing soon</h2>
+              <p className="mt-1 text-sm text-muted">Reminders go out 7 days and 1 day before.</p>
+            </div>
+            <Link to="/board?state=saved" className="text-sm font-medium text-accent hover:underline">
+              View board
+            </Link>
+          </div>
+          <div className="card divide-y divide-line">
+            {closing.map((item) => (
+              <div key={item.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-4">
+                <div className="min-w-0">
+                  <a
+                    href={item.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block truncate font-medium text-ink underline-offset-4 hover:underline"
+                  >
+                    {item.title}
+                  </a>
+                  <p className="mt-1 text-xs text-muted">
+                    {item.pageTitle || item.pageUrl} · added {timeAgo(item.firstSeen)}
+                  </p>
+                </div>
+                <span className="badge shrink-0 bg-amber-soft text-amber">
+                  {formatDate(item.deadline)} · {deadlineLabel(item.deadline || '')}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
