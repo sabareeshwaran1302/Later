@@ -27,3 +27,25 @@ export default function ItemCard({ item, variant = 'board', onChanged }: ItemCar
 
   const removed = Boolean(item.removedAt);
   const closed = item.deadline ? deadlineLabel(item.deadline) : '';
+
+  async function patch(body: { state?: ItemState; deadline?: string | null }, key: string) {
+    setBusy(key);
+    setError('');
+    try {
+      const response = await api<{ item: NoticeItem }>(`/items/${item.id}`, {
+        method: 'PATCH',
+        body,
+      });
+      onChanged?.(response.item);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function saveDeadline(event: React.FormEvent) {
+    event.preventDefault();
+    if (!deadlineInput) return;
+    await patch({ deadline: deadlineInput }, 'deadline');
+  }
