@@ -49,3 +49,34 @@ export default function ItemCard({ item, variant = 'board', onChanged }: ItemCar
     if (!deadlineInput) return;
     await patch({ deadline: deadlineInput }, 'deadline');
   }
+
+  return (
+    <article className={`card p-5 ${removed ? 'opacity-80' : ''}`}>
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        <p className="text-xs font-medium uppercase tracking-[0.12em] text-muted">
+          {item.pageTitle || item.pageUrl}
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          {removed && <span className="badge bg-rose-soft text-accent-dark">Removed from page</span>}
+          {item.deadline ? (
+            <span className="badge bg-amber-soft text-amber">
+              {formatDate(item.deadline)} · {deadlineLabel(item.deadline)}
+            </span>
+          ) : item.deadlineHint ? (
+            <span className="badge bg-paper text-muted ring-1 ring-inset ring-line">
+              Suggested: {formatDate(item.deadlineHint)}
+            </span>
+          ) : null}
+        </div>
+      </div>
+
+      <h3 className="mt-2 font-display text-xl leading-snug text-ink">
+        <a
+          href={item.link}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="decoration-accent/40 underline-offset-4 hover:underline"
+        >
+          {item.title}
+        </a>
+      </h3>
