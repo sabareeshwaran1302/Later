@@ -145,3 +145,61 @@ export default function ItemCard({ item, variant = 'board', onChanged }: ItemCar
               </button>
             ))}
           </div>
+
+          <form onSubmit={saveDeadline} className="mt-4 flex flex-wrap items-end gap-2 border-t border-line pt-4">
+            <div>
+              <label className="label" htmlFor={`deadline-${item.id}`}>
+                Last date
+              </label>
+              <input
+                id={`deadline-${item.id}`}
+                type="date"
+                min={todayInputDate()}
+                value={deadlineInput}
+                onChange={(event) => setDeadlineInput(event.target.value)}
+                className="input w-auto py-1.5 text-xs"
+              />
+            </div>
+            <button
+              type="submit"
+              className="btn-ghost px-3 py-1.5 text-xs"
+              disabled={!deadlineInput || busy !== null}
+            >
+              {busy === 'deadline' ? 'Saving...' : item.deadline ? 'Update date' : 'Confirm date'}
+            </button>
+            {item.deadlineHint && !item.deadline && (
+              <button
+                type="button"
+                className="btn-quiet text-xs"
+                disabled={busy !== null}
+                onClick={() => {
+                  setDeadlineInput(item.deadlineHint!);
+                  void patch({ deadline: item.deadlineHint! }, 'suggested');
+                }}
+              >
+                Use {formatDate(item.deadlineHint)}
+              </button>
+            )}
+            {item.deadline && (
+              <button
+                type="button"
+                className="btn-quiet text-xs"
+                disabled={busy !== null}
+                onClick={() => {
+                  setDeadlineInput('');
+                  void patch({ deadline: null }, 'clear');
+                }}
+              >
+                Clear date
+              </button>
+            )}
+          </form>
+        </>
+      )}
+    </article>
+  );
+}
+
+function verifiedHint(item: NoticeItem): boolean {
+  return Boolean(item.deadlineHint) && item.deadline !== item.deadlineHint;
+}
