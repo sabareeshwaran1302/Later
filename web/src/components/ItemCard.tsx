@@ -80,3 +80,68 @@ export default function ItemCard({ item, variant = 'board', onChanged }: ItemCar
           {item.title}
         </a>
       </h3>
+
+      <p className="mt-2 text-xs text-muted">
+        Seen {timeAgo(item.firstSeen)} · on {item.pageTitle || item.pageUrl}
+      </p>
+
+      {verifiedHint(item) && variant === 'board' && !item.deadline && (
+        <p className="mt-1 text-xs text-muted">
+          Page text mentions a last date. Confirm it so reminders can run.
+        </p>
+      )}
+
+      {item.deadline && closed.startsWith('closed') && (
+        <p className="mt-1 text-xs text-accent-dark">
+          This date has passed. Update it if the page moved the deadline.
+        </p>
+      )}
+
+      {error && <p className="mt-3 text-sm text-accent-dark">{error}</p>}
+
+      {variant === 'home' ? (
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            className="btn-ghost px-3 py-1.5 text-xs"
+            onClick={() => patch({ state: 'saved' }, 'saved')}
+            disabled={busy !== null}
+          >
+            {busy === 'saved' ? 'Saving...' : 'Save for later'}
+          </button>
+          <button
+            type="button"
+            className="btn-quiet text-xs"
+            onClick={() => patch({ state: 'applied' }, 'applied')}
+            disabled={busy !== null}
+          >
+            I applied
+          </button>
+          <button
+            type="button"
+            className="btn-quiet text-xs"
+            onClick={() => patch({ state: 'ignored' }, 'ignored')}
+            disabled={busy !== null}
+          >
+            Ignore
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className="mt-4 flex flex-wrap gap-1.5 rounded-full border border-line bg-paper p-1 w-fit">
+            {STATES.map((state) => (
+              <button
+                key={state.value}
+                type="button"
+                disabled={busy !== null}
+                onClick={() => patch({ state: state.value }, state.value)}
+                className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                  item.state === state.value
+                    ? 'bg-ink text-paper'
+                    : 'text-muted hover:bg-line/60 hover:text-ink'
+                }`}
+              >
+                {busy === state.value ? '...' : state.label}
+              </button>
+            ))}
+          </div>
