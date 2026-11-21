@@ -32,3 +32,26 @@ export default function AddWatchPage() {
       setBusy(null);
     }
   }
+
+  async function handleCreate(event: FormEvent) {
+    event.preventDefault();
+    if (!preview || !selected) return;
+    setBusy('create');
+    setError('');
+    try {
+      await api('/watches', {
+        method: 'POST',
+        body: {
+          url: preview.url,
+          selector: selected,
+          keywords,
+          intervalMinutes,
+        },
+      });
+      navigate('/watches');
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(null);
+    }
+  }
