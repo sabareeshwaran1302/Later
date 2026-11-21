@@ -161,3 +161,62 @@ export default function AddWatchPage() {
           <div className="mt-6 border-t border-line pt-5">
             <span className="step-number">Step 3</span>
             <h2 className="mt-3 font-display text-xl font-bold">Optional filters and timing</h2>
+
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="label" htmlFor="watch-keywords">
+                  Keywords (optional)
+                </label>
+                <input
+                  id="watch-keywords"
+                  type="text"
+                  className="input"
+                  placeholder="engineering, second year, internship"
+                  value={keywords}
+                  onChange={(event) => setKeywords(event.target.value)}
+                />
+                <p className="mt-1.5 text-xs text-muted">
+                  Comma separated. Leave empty to get every new notice on this list.
+                </p>
+              </div>
+              <div>
+                <label className="label" htmlFor="watch-interval">
+                  Check frequency
+                </label>
+                <select
+                  id="watch-interval"
+                  className="input"
+                  value={intervalMinutes}
+                  onChange={(event) => setIntervalMinutes(Number(event.target.value))}
+                >
+                  {FREQUENCIES.map((minutes) => (
+                    <option key={minutes} value={minutes}>
+                      {formatFrequency(minutes)}
+                    </option>
+                  ))}
+                </select>
+                <p className="mt-1.5 text-xs text-muted">
+                  A page shared by other students is checked once for everyone.
+                </p>
+              </div>
+            </div>
+
+            <button type="submit" className="btn-accent mt-6 w-full sm:w-auto" disabled={busy !== null || !selected}>
+              {busy === 'create' ? 'Saving watch...' : 'Start watching'}
+            </button>
+          </div>
+        </form>
+      )}
+
+      <style>{`
+        .step-number {
+          font-size: 11px;
+          font-weight: 600;
+          letter-spacing: 0.14em;
+          text-transform: uppercase;
+          color: #b5451b;
+        }
+      `}</style>
+    </div>
+  );
+}
