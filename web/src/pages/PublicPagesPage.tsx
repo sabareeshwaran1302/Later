@@ -27,3 +27,23 @@ export default function PublicPagesPage() {
   useEffect(() => {
     void load();
   }, [load, refreshKey]);
+
+  async function follow(page: PublicPage) {
+    setBusyId(page.id);
+    setError('');
+    try {
+      await api(`/pages/${page.id}/follow`, { method: 'POST', body: {} });
+      setPages((current) =>
+        current.map((item) =>
+          item.id === page.id
+            ? { ...item, isFollowing: true, followers: item.followers + 1 }
+            : item,
+        ),
+      );
+    } catch (err) {
+      setError(errorMessage(err));
+      await load();
+    } finally {
+      setBusyId(null);
+    }
+  }
