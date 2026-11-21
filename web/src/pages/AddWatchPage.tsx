@@ -103,3 +103,61 @@ export default function AddWatchPage() {
           JavaScript, Later cannot read it yet.
         </p>
       </form>
+
+      {preview && (
+        <form onSubmit={handleCreate} className="card p-5 sm:p-6">
+          <span className="step-number">Step 2</span>
+          <h2 className="mt-3 font-display text-xl font-bold">
+            Pick the list with the notices
+          </h2>
+          <p className="mt-1 text-sm text-muted">
+            {preview.title || 'Untitled page'} · we found {preview.candidates.length} possible
+            section{preview.candidates.length === 1 ? '' : 's'}.
+          </p>
+
+          <div className="mt-4 space-y-2.5">
+            {preview.candidates.map((candidate) => (
+              <label
+                key={candidate.selector}
+                className={`block cursor-pointer rounded-xl border p-4 transition-colors ${
+                  selected === candidate.selector
+                    ? 'border-ink bg-paper'
+                    : 'border-line bg-card hover:border-ink/25'
+                }`}
+              >
+                <div className="flex items-start gap-3">
+                  <input
+                    type="radio"
+                    name="selector"
+                    value={candidate.selector}
+                    checked={selected === candidate.selector}
+                    onChange={(event) => setSelected(event.target.value)}
+                    className="mt-1 accent-[#b5451b]"
+                    required
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold">
+                      {candidate.count} link{candidate.count === 1 ? '' : 's'}
+                      <span className="ml-2 font-normal text-muted">
+                        {selected === candidate.selector ? '· selected' : ''}
+                      </span>
+                    </p>
+                    <ul className="mt-2 space-y-1">
+                      {candidate.samples.map((sample, index) => (
+                        <li key={index} className="truncate text-sm text-muted">
+                          {sample}
+                        </li>
+                      ))}
+                    </ul>
+                    <code className="mt-2 block truncate text-[11px] text-muted/70">
+                      {candidate.selector}
+                    </code>
+                  </div>
+                </div>
+              </label>
+            ))}
+          </div>
+
+          <div className="mt-6 border-t border-line pt-5">
+            <span className="step-number">Step 3</span>
+            <h2 className="mt-3 font-display text-xl font-bold">Optional filters and timing</h2>
