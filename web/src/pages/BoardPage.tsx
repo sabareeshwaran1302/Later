@@ -44,3 +44,41 @@ export default function BoardPage() {
       setLoading(false);
     }
   }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load, refreshKey]);
+
+  const counts = TABS.reduce<Record<ItemState, number>>(
+    (accumulator, current) => {
+      accumulator[current.value] = items.filter(
+        (item) => item.state === current.value && !item.removedAt,
+      ).length;
+      return accumulator;
+    },
+    { new: 0, saved: 0, applied: 0, ignored: 0 },
+  );
+
+  const query = search.trim().toLowerCase();
+  const visible = items.filter((item) => {
+    if (item.state !== tab) return false;
+    if (!query) return true;
+    return `${item.title} ${item.pageTitle || ''} ${item.link}`.toLowerCase().includes(query);
+  });
+
+  const handleChanged = (updated: NoticeItem) => {
+    setItems((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+  };
+
+  return (
+    <div className="space-y-6">
+      <header>
+        <p className="eyebrow">Opportunity board</p>
+        <h1 className="mt-2 font-display text-3xl font-bold tracking-tight">
+          Every notice, in one place
+        </h1>
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
+          Move notices between New, Saved, Applied and Ignored. Confirm the last date on a saved
+          notice to get reminders 7 days and 1 day before it closes.
+        </p>
+      </header>
