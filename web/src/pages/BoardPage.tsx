@@ -22,3 +22,25 @@ const EMPTY_TEXT: Record<ItemState, string> = {
 function isState(value: string | null): value is ItemState {
   return value === 'new' || value === 'saved' || value === 'applied' || value === 'ignored';
 }
+
+export default function BoardPage() {
+  const { refreshKey } = useOutletContext<LayoutContext>();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const stateParam = searchParams.get('state');
+  const tab: ItemState = isState(stateParam) ? stateParam : 'new';
+  const [items, setItems] = useState<NoticeItem[]>([]);
+  const [search, setSearch] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const load = useCallback(async () => {
+    try {
+      const response = await api<{ items: NoticeItem[] }>('/items');
+      setItems(response.items);
+      setError('');
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
