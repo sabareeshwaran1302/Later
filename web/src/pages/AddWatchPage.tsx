@@ -55,3 +55,51 @@ export default function AddWatchPage() {
       setBusy(null);
     }
   }
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-6">
+      <header>
+        <p className="eyebrow">Add a watch</p>
+        <h1 className="mt-2 font-display text-3xl font-bold tracking-tight">
+          Point Later at a notice page
+        </h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted">
+          Paste the page link. Later reads the links on it and lets you pick the list that holds the
+          notices. Only public pages, and only http or https.
+        </p>
+      </header>
+
+      {error && (
+        <p className="rounded-xl border border-[#e8c3b9] bg-rose-soft px-4 py-3 text-sm text-accent-dark">
+          {error}
+        </p>
+      )}
+
+      <form onSubmit={handlePreview} className="card p-5 sm:p-6">
+        <span className="step-number">Step 1</span>
+        <label className="label mt-3" htmlFor="watch-url">
+          Notice page link
+        </label>
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <input
+            id="watch-url"
+            type="url"
+            required
+            className="input flex-1"
+            placeholder="https://college.edu/notices"
+            value={url}
+            onChange={(event) => {
+              setUrl(event.target.value);
+              setPreview(null);
+              setSelected('');
+            }}
+          />
+          <button type="submit" className="btn-primary shrink-0" disabled={busy !== null}>
+            {busy === 'preview' ? 'Reading page...' : 'Find notice lists'}
+          </button>
+        </div>
+        <p className="mt-2 text-xs text-muted">
+          The page should show its notices in plain HTML. If it needs a login or loads notices with
+          JavaScript, Later cannot read it yet.
+        </p>
+      </form>
