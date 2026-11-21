@@ -158,3 +158,66 @@ export default function WatchesPage() {
                   </div>
                   <span className={`badge ${status.className}`}>{status.label}</span>
                 </div>
+
+                {watch.status === 'needs_attention' && !watch.paused && (
+                  <p className="mt-3 rounded-xl bg-rose-soft px-3.5 py-2.5 text-xs leading-relaxed text-accent-dark">
+                    {watch.lastError || 'The page could not be read.'} The old notices are kept. Add
+                    the page again if the layout changed.
+                  </p>
+                )}
+
+                <div className="mt-4 grid gap-x-6 gap-y-2 text-xs text-muted sm:grid-cols-2">
+                  <p>
+                    <span className="font-medium text-ink">{watch.itemCount}</span> notice
+                    {watch.itemCount === 1 ? '' : 's'} on the list ·{' '}
+                    <span className="font-medium text-ink">{watch.newCount}</span> new
+                  </p>
+                  <p>
+                    {watch.paused
+                      ? 'Paused by you'
+                      : `Last checked ${timeAgo(watch.lastCheckedAt)} · next ${shortDateTime(watch.nextCheckAt)}`}
+                  </p>
+                  <p>{formatFrequency(watch.intervalMinutes)}</p>
+                  <p className="truncate">
+                    {watch.keywords ? `Keywords: ${watch.keywords}` : 'All notices'}
+                  </p>
+                </div>
+
+                <div className="mt-3 truncate rounded-lg bg-paper px-3 py-2 text-[11px] text-muted">
+                  List selector: <code>{watch.selector}</code>
+                </div>
+
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    className="btn-ghost px-3 py-1.5 text-xs"
+                    disabled={busyNow || watch.paused}
+                    onClick={() => checkNow(watch)}
+                  >
+                    {busy === `check-${watch.id}` ? 'Checking...' : 'Check now'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-ghost px-3 py-1.5 text-xs"
+                    disabled={busyNow}
+                    onClick={() => togglePause(watch)}
+                  >
+                    {watch.paused ? 'Resume' : 'Pause'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-danger px-3 py-1.5 text-xs"
+                    disabled={busyNow}
+                    onClick={() => removeWatch(watch)}
+                  >
+                    Remove
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
