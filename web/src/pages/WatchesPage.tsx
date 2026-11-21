@@ -45,3 +45,50 @@ export default function WatchesPage() {
   useEffect(() => {
     void load();
   }, [load, refreshKey]);
+
+  async function togglePause(watch: Watch) {
+    setBusy(`pause-${watch.id}`);
+    setError('');
+    try {
+      await api(`/watches/${watch.id}`, { method: 'PATCH', body: { paused: !watch.paused } });
+      await load();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function removeWatch(watch: Watch) {
+    const name = watch.pageTitle || friendlyUrl(watch.url);
+    if (!window.confirm(`Stop watching ${name}? Notices saved from this page will also be removed.`)) {
+      return;
+    }
+    setBusy(`delete-${watch.id}`);
+    setError('');
+    try {
+      await api(`/watches/${watch.id}`, { method: 'DELETE' });
+      await load();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function checkNow(watch: Watch) {
+    setBusy(`check-${watch.id}`);
+    setError('');
+    setFlash('');
+    try {
+      const response = await api<{ result: CheckResult }>(`/watches/${watch.id}/check`, {
+        method: 'POST',
+      });
+      setFlash(resultText(watch, response.result));
+      await load();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(null);
+    }
+  }
