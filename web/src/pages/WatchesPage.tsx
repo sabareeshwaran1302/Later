@@ -92,3 +92,69 @@ export default function WatchesPage() {
       setBusy(null);
     }
   }
+
+  return (
+    <div className="space-y-6">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="eyebrow">My watches</p>
+          <h1 className="mt-2 font-display text-3xl font-bold tracking-tight">Pages you follow</h1>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">
+            Each watch checks only the notice list you picked. A page that breaks is marked and
+            left alone, so you do not get false alerts.
+          </p>
+        </div>
+        <Link to="/add" className="btn-accent w-fit">
+          Add a watch
+        </Link>
+      </header>
+
+      {error && (
+        <p className="rounded-xl border border-[#e8c3b9] bg-rose-soft px-4 py-3 text-sm text-accent-dark">
+          {error}
+        </p>
+      )}
+      {flash && (
+        <p className="rounded-xl border border-[#c9dccf] bg-sage-soft px-4 py-3 text-sm text-sage">
+          {flash}
+        </p>
+      )}
+
+      {loading ? (
+        <div className="space-y-3">
+          <div className="card h-40 animate-pulse bg-card/60" />
+          <div className="card h-40 animate-pulse bg-card/60" />
+        </div>
+      ) : watches.length === 0 ? (
+        <div className="card p-8 text-center">
+          <p className="font-display text-xl">You are not watching any page yet.</p>
+          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">
+            Start with a scholarship or internship notice page you check every week.
+          </p>
+          <Link to="/add" className="btn-primary mt-5">
+            Add your first watch
+          </Link>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {watches.map((watch) => {
+            const status = statusOf(watch);
+            const busyNow = busy?.endsWith(`-${watch.id}`) ?? false;
+            return (
+              <article key={watch.id} className="card p-5">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h2 className="font-display text-xl font-bold leading-snug">
+                      <a
+                        href={watch.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="underline-offset-4 hover:underline"
+                      >
+                        {watch.pageTitle || friendlyUrl(watch.url)}
+                      </a>
+                    </h2>
+                    <p className="mt-1 truncate text-xs text-muted">{watch.url}</p>
+                  </div>
+                  <span className={`badge ${status.className}`}>{status.label}</span>
+                </div>
