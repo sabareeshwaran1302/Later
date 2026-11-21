@@ -21,3 +21,27 @@ function resultText(watch: Watch, result: CheckResult): string {
   if (result.result === 'locked') return 'A check is already running for this page.';
   return result.error || `Could not check ${name}.`;
 }
+
+export default function WatchesPage() {
+  const { refreshKey } = useOutletContext<LayoutContext>();
+  const [watches, setWatches] = useState<Watch[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [flash, setFlash] = useState('');
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const response = await api<{ watches: Watch[] }>('/watches');
+      setWatches(response.watches);
+      setError('');
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load, refreshKey]);
