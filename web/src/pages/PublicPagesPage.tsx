@@ -47,3 +47,22 @@ export default function PublicPagesPage() {
       setBusyId(null);
     }
   }
+
+  return (
+    <div className="space-y-6">
+      <header>
+        <p className="eyebrow">Public pages</p>
+        <h1 className="mt-2 font-display text-3xl font-bold tracking-tight">
+          Pages other students already watch
+        </h1>
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
+          Follow a page in one click. A shared page is checked once and every follower gets the
+          alert, so the same college server is not hit over and over.
+        </p>
+      </header>
+
+      {error && (
+        <p className="rounded-xl border border-[#e8c3b9] bg-rose-soft px-4 py-3 text-sm text-accent-dark">
+          {error}
+        </p>
+      )}
