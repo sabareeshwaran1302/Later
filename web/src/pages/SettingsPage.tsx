@@ -21,3 +21,24 @@ export default function SettingsPage() {
       .catch((err) => setError(errorMessage(err)))
       .finally(() => setLoading(false));
   }, []);
+
+  async function save() {
+    setBusy(true);
+    setError('');
+    setSaved('');
+    try {
+      const response = await api<Settings>('/settings', {
+        method: 'PATCH',
+        body: { emailAlerts },
+      });
+      setSettings(response);
+      setSaved('Email preference saved.');
+      if (user) setUser({ ...user, emailAlerts: response.emailAlerts });
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const dirty = settings !== null && settings.emailAlerts !== emailAlerts;
