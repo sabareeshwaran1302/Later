@@ -57,3 +57,37 @@ diff.
 Checks are periodic, not instant. A new notice can take up to one interval to
 appear.
 
+## Architecture
+
+```mermaid
+flowchart LR
+  B[React dashboard] <-->|JSON + SSE| A[Express API]
+  A <--> D[(PostgreSQL)]
+  W[Monitoring worker] <--> D
+  W -->|fetch| P[Public notice page]
+  W -->|send alerts and reminders| M[Email service]
+  D -->|LISTEN / NOTIFY| A
+```
+
+The API and worker are separate processes. They share one database. When the
+worker saves a check, it emits a PostgreSQL `NOTIFY`. The API listens on the
+same channel and pushes the event to the right students over SSE. This keeps
+live updates working when API and worker run on different machines.
+
+For deployment, `RUN_WORKER=true` starts the worker loop inside the web service.
+That keeps the project on one free instance. Locally, both run separately.
+
+### Stack
+
+| Part | Choice |
+| --- | --- |
+| Frontend | React 18, TypeScript, Tailwind CSS, Vite |
+| Backend | Node.js 20+, Express 5, TypeScript (run with `tsx`) |
+| Database | PostgreSQL |
+| Parsing | Cheerio |
+| Scheduling | `node-cron`, minute-by-minute due-page sweep |
+| Live updates | Server-Sent Events over PostgreSQL `LISTEN` / `NOTIFY` |
+| Email | Nodemailer (SMTP or console JSON transport) |
+| Auth | Email + password, bcrypt hashing, JWT sessions |
+| Tests | Vitest, Supertest, real PostgreSQL test database |
+
