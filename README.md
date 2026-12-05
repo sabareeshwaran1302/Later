@@ -91,3 +91,24 @@ That keeps the project on one free instance. Locally, both run separately.
 | Auth | Email + password, bcrypt hashing, JWT sessions |
 | Tests | Vitest, Supertest, real PostgreSQL test database |
 
+## Project layout
+
+```
+Later/
+├── demo/notices.html        # editable test notice page
+├── server/
+│   ├── migrations/          # SQL migrations
+│   ├── src/
+│   │   ├── routes/          # auth, settings, pages, watches, items, stream
+│   │   ├── services/        # fetch safety, extraction, monitor, alerts, ...
+│   │   ├── app.ts           # Express app
+│   │   ├── index.ts         # API server entry
+│   │   └── worker.ts        # background worker entry
+│   └── tests/               # Vitest tests
+├── web/
+│   └── src/                 # React pages and components
+├── render.yaml              # Render blueprint (web service + Postgres)
+├── docker-compose.yml       # local Postgres
+└── .env.example
+```
+
