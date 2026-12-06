@@ -112,3 +112,29 @@ Later/
 └── .env.example
 ```
 
+## API
+
+All routes are under `/api`. Private routes need `Authorization: Bearer <token>`.
+
+| Method | Route | Purpose |
+| --- | --- | --- |
+| POST | `/auth/register` | Create an account, returns a token |
+| POST | `/auth/login` | Log in |
+| GET | `/auth/me` | Current user |
+| GET | `/settings` | Read email preference |
+| PATCH | `/settings` | Turn email alerts on or off |
+| POST | `/pages/preview` | Fetch a URL and list candidate notice sections |
+| GET | `/pages` | Public page list with follower count |
+| POST | `/pages/:id/follow` | Follow an existing page |
+| GET | `/watches` | List watches with status, counts and last check |
+| POST | `/watches` | Start a watch from `{ url, selector }` or `{ pageId }` |
+| PATCH | `/watches/:id` | Pause, resume, change keywords or interval |
+| DELETE | `/watches/:id` | Remove a watch (page is removed when no followers remain) |
+| POST | `/watches/:id/check` | Check this page now (rate limited) |
+| GET | `/items` | Notices on your board, optional `state` and `keyword` filters |
+| PATCH | `/items/:id` | Set `state` and/or confirm `deadline` |
+| GET | `/stream?token=...` | SSE stream for live updates |
+| GET | `/health` | Health check |
+
+Errors look like `{ "error": "message" }`.
+
