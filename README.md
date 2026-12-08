@@ -138,3 +138,24 @@ All routes are under `/api`. Private routes need `Authorization: Bearer <token>`
 
 Errors look like `{ "error": "message" }`.
 
+## Database
+
+Migrations live in `server/migrations` and run automatically at API and worker
+startup.
+
+| Table | What it holds |
+| --- | --- |
+| `users` | Name, unique email, password hash, email alert preference |
+| `pages` | Watched page URL, CSS selector, interval, next check, status, lock |
+| `watches` | One row per user per page, with keywords and paused flag |
+| `items` | Notices found on a page: title, link, fingerprint, deadline hint, removed time |
+| `user_items` | Per-user board state and confirmed deadline |
+| `alerts` | New-notice and reminder log, plus send attempts for retries |
+| `checks` | Recent check results for status messages |
+| `schema_migrations` | Applied migration names |
+
+`pages` is unique on `(url, selector)`, `watches` on `(user_id, page_id)`,
+`items` on `(page_id, fingerprint)`, and `alerts` on
+`(user_id, item_id, type)`. Those keys are what make shared pages, duplicate
+notice detection and one-time alerts safe.
+
