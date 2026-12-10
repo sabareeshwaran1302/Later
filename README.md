@@ -159,3 +159,40 @@ startup.
 `(user_id, item_id, type)`. Those keys are what make shared pages, duplicate
 notice detection and one-time alerts safe.
 
+## Local setup
+
+Requirements: Node.js 20 or newer, npm, and PostgreSQL 14+ (Docker Compose is
+the easiest way to get it).
+
+```bash
+git clone https://github.com/sabareeshwaran1302/Later.git
+cd Later
+npm install
+cp .env.example .env
+```
+
+Start Postgres and update `.env`:
+
+```bash
+docker compose up -d
+```
+
+The default `DATABASE_URL` in `.env.example` matches the Compose service:
+
+```
+DATABASE_URL=postgresql://later:later@127.0.0.1:5432/later
+JWT_SECRET=replace-this-with-a-long-random-string
+APP_URL=http://localhost:5173
+```
+
+Create the tables and start the three dev processes:
+
+```bash
+npm run migrate
+npm run dev
+```
+
+`npm run dev` starts the API on `http://127.0.0.1:4000`, the worker, and the
+React dashboard on `http://127.0.0.1:5173`. They can also be started alone with
+`npm run dev:server`, `npm run dev:worker` and `npm run dev:web`.
+
