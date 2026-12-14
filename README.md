@@ -196,3 +196,35 @@ npm run dev
 React dashboard on `http://127.0.0.1:5173`. They can also be started alone with
 `npm run dev:server`, `npm run dev:worker` and `npm run dev:web`.
 
+### Trying it with the demo page
+
+A small editable notice page is included at `demo/notices.html` and served at
+`/demo/notices.html` by the API.
+
+1. Set `ALLOW_PRIVATE_HOSTS=true` in `.env` for local testing only, then restart
+   the API.
+2. Open `http://127.0.0.1:5173`, register, and go to **Add watch**.
+3. Enter `http://127.0.0.1:4000/demo/notices.html` and pick the list found under
+   "Notices".
+4. Edit `demo/notices.html`: add a new `<li>` with a link, or change the
+   visitor number.
+5. Press **Check now** on the My watches page. A new notice appears on the
+   board and fires an alert email; a counter change does nothing.
+
+Keep `ALLOW_PRIVATE_HOSTS=false` on any public deployment. It exists only so the
+local demo page can be fetched.
+
+### Email in development
+
+`EMAIL_TRANSPORT=json` logs each email subject and recipient to the console
+instead of sending it. To send real mail, set:
+
+```
+EMAIL_TRANSPORT=smtp
+EMAIL_FROM=Later <you@yourdomain>
+SMTP_HOST=smtp.yourprovider.com
+SMTP_PORT=587
+SMTP_USER=...
+SMTP_PASS=...
+```
+
