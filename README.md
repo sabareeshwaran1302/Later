@@ -228,3 +228,30 @@ SMTP_USER=...
 SMTP_PASS=...
 ```
 
+## Tests and checks
+
+The server tests use a real PostgreSQL database, not mocks. Create a separate
+database first:
+
+```bash
+createdb later_test
+TEST_DATABASE_URL=postgresql://later:later@127.0.0.1:5432/later_test npm test
+npm run typecheck
+npm run build
+```
+
+The suite has 58 tests covering:
+
+- deadline parsing and rejection of impossible dates
+- notice extraction, tracking parameter cleanup, fingerprints and ordering
+- URL safety: loopback/private block, DNS results, redirects, robots.txt
+- monitor checks: new, removed, reorder, counter change, fetch errors, layout
+  faults, shared pages, keyword filters and page locks
+- alerts, failed email retries and reminder de-duplication
+- scheduler due pages and paused watches
+- auth, settings, preview, watch routes, board updates and public pages
+- live SSE delivery through PostgreSQL `NOTIFY`
+
+A test notice HTTP server is started inside the tests, so the network is not
+needed.
+
