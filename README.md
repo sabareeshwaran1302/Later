@@ -255,3 +255,36 @@ The suite has 58 tests covering:
 A test notice HTTP server is started inside the tests, so the network is not
 needed.
 
+## Security notes
+
+The server fetches URLs typed by users, so fetching is locked down:
+
+- only `http:` and `https:` links; no credentials in URLs
+- hostnames are resolved with DNS and every address is checked; loopback,
+  private, link-local, carrier-grade NAT, multicast and reserved ranges are
+  rejected (including IPv4-mapped IPv6)
+- redirects are checked again at every hop, up to five hops
+- requests time out, responses are capped at 2 MB, and only HTML is accepted
+- checks respect `robots.txt` for the `LaterBot` user agent
+- auth, preview and manual-check routes are rate limited
+- passwords are hashed with bcrypt; JWT secret must be set in production
+- the app only reads public pages and never asks for a portal password
+
+## Limitations
+
+- Pages that load notices with JavaScript are not supported. The server reads
+  the HTML it receives.
+- PDF notices are not parsed; only HTML link lists.
+- A changed title or link counts as a new notice, by design. A small edit on the
+  notice page can create a new item.
+- Deadline text is a suggestion. Always confirm the date on the board.
+
+## Possible next steps
+
+- Read deadlines from PDF notices.
+- Render JavaScript notice pages with Playwright for pages that allow it.
+- Add Telegram or browser notifications beside email.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
