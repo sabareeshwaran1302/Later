@@ -278,6 +278,8 @@ The server fetches URLs typed by users, so fetching is locked down:
 - A changed title or link counts as a new notice, by design. A small edit on the
   notice page can create a new item.
 - Deadline text is a suggestion. Always confirm the date on the board.
+- Free hosting sleeps without traffic. For reliable minute-by-minute checks, use
+  an always-on instance or an external keep-alive ping.
 
 ## Possible next steps
 
