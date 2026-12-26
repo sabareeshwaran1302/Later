@@ -12,6 +12,15 @@ Later only looks at the notice list you choose. Each link in that list is one
 notice, so a new scholarship appears as a title, link and last date, not as a
 diff.
 
+## Live app
+
+The app is deployed as a single Node service with a managed Postgres database.
+
+https://later-watch.onrender.com
+
+> The free instance sleeps after a period without traffic. Open the link once
+> and give it a few seconds to wake. Background checks resume after wake-up.
+
 ## What it does
 
 - **Watches a list, not a page.** You paste a page URL, Later shows the link
