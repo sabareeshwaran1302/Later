@@ -18,8 +18,11 @@ The app is deployed as a single Node service with a managed Postgres database.
 
 https://later-watch.onrender.com
 
-> The free instance sleeps after a period without traffic. Open the link once
-> and give it a few seconds to wake. Background checks resume after wake-up.
+> The free Render instance sleeps after a period without traffic. A GitHub
+> Actions job pings the health endpoint every 5 minutes to keep it awake. After
+> a new deploy, the first request can still take up to a minute.
+>
+> Email delivery is in log mode on this free instance. In-app alerts still work.
 
 ## What it does
 
@@ -116,7 +119,7 @@ Later/
 │   └── tests/               # Vitest tests
 ├── web/
 │   └── src/                 # React pages and components
-├── render.yaml              # Render blueprint (web service + Postgres)
+├── render.yaml              # Render blueprint (web service)
 ├── docker-compose.yml       # local Postgres
 └── .env.example
 ```
@@ -287,8 +290,8 @@ The server fetches URLs typed by users, so fetching is locked down:
 - A changed title or link counts as a new notice, by design. A small edit on the
   notice page can create a new item.
 - Deadline text is a suggestion. Always confirm the date on the board.
-- Free hosting sleeps without traffic. For reliable minute-by-minute checks, use
-  an always-on instance or an external keep-alive ping.
+- Free hosting sleeps without traffic. The included keep-awake workflow pings
+  the app every 5 minutes; for stricter checks, use an always-on instance.
 
 ## Possible next steps
 
