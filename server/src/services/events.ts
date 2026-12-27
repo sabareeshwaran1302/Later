@@ -1,5 +1,6 @@
 import type { Response } from 'express';
-import { Client, type Pool } from 'pg';
+import type { Client, Pool } from 'pg';
+import { createClient } from '../db';
 
 export interface LiveEvent {
   type: 'notice' | 'removed' | 'reminder' | 'watch' | 'item';
@@ -30,11 +31,7 @@ export class EventHub {
 
   private async connect(): Promise<void> {
     if (this.stopped) return;
-    const needsSsl = /sslmode=require/i.test(this.databaseUrl);
-    const client = new Client({
-      connectionString: this.databaseUrl,
-      ssl: needsSsl ? { rejectUnauthorized: false } : undefined,
-    });
+    const client = createClient(this.databaseUrl);
     this.client = client;
 
     client.on('notification', (message) => {
