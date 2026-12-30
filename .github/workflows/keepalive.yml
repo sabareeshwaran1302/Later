@@ -8,6 +8,11 @@ on:
     - cron: '3-58/5 * * * *'
   workflow_dispatch:
 
+# Never let two wake-up attempts pile up on top of each other.
+concurrency:
+  group: keep-awake
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
