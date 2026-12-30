@@ -2,7 +2,10 @@ name: Keep awake
 
 on:
   schedule:
-    - cron: '*/5 * * * *'
+    # Offset by 3 minutes: GitHub heavily delays/drops scheduled runs that
+    # fire at :00/:05/:10... under load, which is why most of the every-5-min
+    # pings were silently skipped and the service was asleep at ping time.
+    - cron: '3-58/5 * * * *'
   workflow_dispatch:
 
 permissions:
