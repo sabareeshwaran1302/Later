@@ -291,7 +291,9 @@ The server fetches URLs typed by users, so fetching is locked down:
   notice page can create a new item.
 - Deadline text is a suggestion. Always confirm the date on the board.
 - Free hosting sleeps without traffic. The included keep-awake workflow pings
-  the app every 5 minutes; for stricter checks, use an always-on instance.
+  the app every 5 minutes and waits up to 4 minutes for it to wake (a red
+  "Keep awake" run now means the service never answered at all - check the
+  Render dashboard); for stricter checks, use an always-on instance.
 
 ## Possible next steps
 
